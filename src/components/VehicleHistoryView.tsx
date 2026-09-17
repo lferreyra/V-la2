@@ -22,24 +22,52 @@ import {
   Zap,
   FileDown,
   Printer,
+  ShieldCheck,
+  Lock,
 } from 'lucide-react';
 import { Client, OrderStatus, ServiceOrder, Vehicle } from '../types';
-import { storageRepository } from '../services/storageRepository';
+import { normalizeLicensePlate, storageRepository } from '../services/storageRepository';
 import { downloadOrderPdf, downloadVehicleHistoryPdf } from '../utils/pdfGenerator';
 
 interface VehicleHistoryViewProps {
   initialVehicleId?: string;
   onNewOrder: (vehicle: Vehicle, client: Client) => void;
+  isAdmin?: boolean;
 }
 
 export const VehicleHistoryView: React.FC<VehicleHistoryViewProps> = ({
   initialVehicleId,
   onNewOrder,
+  isAdmin: propIsAdmin,
 }) => {
+  const currentUser = storageRepository.getCurrentUser();
+  const isAdmin = propIsAdmin ?? (currentUser?.role === 'admin');
+
   const allVehicles = storageRepository.getVehicles();
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>(
     initialVehicleId || (allVehicles[0]?.vehicle.id ?? ''),
   );
+
+  // Direct License Plate Search state
+  const [plateQuery, setPlateQuery] = useState('');
+  const [plateSearchError, setPlateSearchError] = useState<string | null>(null);
+
+  const handlePlateSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = normalizeLicensePlate(plateQuery);
+    if (!clean) {
+      setPlateSearchError('Ingrese una matrícula para buscar.');
+      return;
+    }
+    setPlateSearchError(null);
+    const found = storageRepository.searchVehicleByPlate(clean);
+    if (found) {
+      setSelectedVehicleId(found.vehicle.id);
+      setPlateQuery('');
+    } else {
+      setPlateSearchError(`No se encontró vehículo con la matrícula "${clean}".`);
+    }
+  };
 
   // Filters state
   const [filterStatus, setFilterStatus] = useState<string>('all');
@@ -169,23 +197,47 @@ export const VehicleHistoryView: React.FC<VehicleHistoryViewProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" id="vehicle-history-view">
-      {/* Top Selector Bar (Glass Pill) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel p-4 sm:p-5 rounded-[28px] border border-white/10 shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-        <div className="flex items-center gap-3">
-          <Car className="w-5 h-5 text-[#00CCF2]" />
-          <span className="text-xs font-semibold text-[#9AA8B6]">Consultar automóvil:</span>
-          <select
-            id="select-history-vehicle"
-            value={selectedVehicleId}
-            onChange={(e) => setSelectedVehicleId(e.target.value)}
-            className="bg-[#0D0D0D] border border-white/15 text-[#00CCF2] font-mono font-bold text-xs rounded-xl px-3.5 py-2 outline-none cursor-pointer"
-          >
-            {allVehicles.map(({ vehicle: v, client: c }) => (
-              <option key={v.id} value={v.id}>
-                {v.licensePlate} — {v.brand} {v.model} ({c.fullName})
-              </option>
-            ))}
-          </select>
+      {/* Top Selector & Search Bar (Glass Pill) */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 glass-panel p-4 sm:p-5 rounded-[28px] border border-white/10 shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          {/* Direct Plate Search Form */}
+          <form onSubmit={handlePlateSearch} className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[#00CCF2] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={plateQuery}
+                onChange={(e) => setPlateQuery(e.target.value.toUpperCase())}
+                placeholder="Buscar patente (ej. VLA481)..."
+                className="bg-[#0D0D0D] border border-white/15 text-[#F4F7F8] placeholder-[#9AA8B6]/60 font-mono font-bold text-xs rounded-xl pl-8 pr-3 py-2 outline-none focus:border-[#00CCF2] transition-colors w-48 sm:w-56"
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-3 py-2 bg-[#00CCF2]/10 hover:bg-[#00CCF2]/20 border border-[#00CCF2]/30 text-[#00CCF2] rounded-xl text-xs font-bold transition-all cursor-pointer"
+            >
+              Buscar
+            </button>
+          </form>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-[#9AA8B6]">o seleccionar:</span>
+            <select
+              id="select-history-vehicle"
+              value={selectedVehicleId}
+              onChange={(e) => {
+                setSelectedVehicleId(e.target.value);
+                setPlateSearchError(null);
+              }}
+              className="bg-[#0D0D0D] border border-white/15 text-[#00CCF2] font-mono font-bold text-xs rounded-xl px-3 py-2 outline-none cursor-pointer max-w-[240px] truncate"
+            >
+              {allVehicles.map(({ vehicle: v, client: c }) => (
+                <option key={v.id} value={v.id}>
+                  {v.licensePlate} — {v.brand} {v.model}{isAdmin ? ` (${c.fullName})` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -198,6 +250,7 @@ export const VehicleHistoryView: React.FC<VehicleHistoryViewProps> = ({
                 client,
                 orders,
                 storageRepository.getCurrentWorkshop().name,
+                isAdmin,
               );
             }}
             className="px-4 py-2.5 bg-white/10 hover:bg-white/15 text-[#F4F7F8] border border-white/20 text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm hover:border-[#00CCF2]/50"
@@ -218,6 +271,13 @@ export const VehicleHistoryView: React.FC<VehicleHistoryViewProps> = ({
           </button>
         </div>
       </div>
+
+      {plateSearchError && (
+        <div className="p-3.5 rounded-2xl bg-[#F25116]/10 border border-[#F25116]/30 text-xs text-[#F25116] flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{plateSearchError}</span>
+        </div>
+      )}
 
       {/* Vehicle Header Specs Card (Porsche / Tech style from Image 1 & 3) */}
       <div className="glass-panel border border-white/10 rounded-[32px] p-6 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.5)] space-y-6">
@@ -248,17 +308,37 @@ export const VehicleHistoryView: React.FC<VehicleHistoryViewProps> = ({
             </div>
           </div>
 
-          {/* Client summary pill */}
-          <div className="glass-pill p-4 rounded-2xl space-y-1.5 self-start md:self-auto">
-            <span className="text-[10px] uppercase font-bold text-[#9AA8B6] tracking-wider block">
-              Propietario Asociado
-            </span>
-            <p className="font-bold text-sm text-[#F4F7F8]">{client.fullName}</p>
-            <div className="flex items-center gap-2 text-xs text-[#28C98B] font-mono">
-              <Phone className="w-3.5 h-3.5" />
-              <span>{client.phoneWhatsApp}</span>
+          {/* Client summary pill - STRICTLY ADMIN ONLY */}
+          {isAdmin ? (
+            <div className="glass-pill p-4 rounded-2xl space-y-1.5 self-start md:self-auto border border-[#00CCF2]/30 bg-[#00CCF2]/5">
+              <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-[#00CCF2] tracking-wider">
+                <User className="w-3.5 h-3.5 text-[#00CCF2]" />
+                <span>Titular / Propietario (Admin)</span>
+              </div>
+              <p className="font-bold text-sm text-[#F4F7F8]">{client.fullName}</p>
+              <div className="flex items-center gap-2 text-xs text-[#28C98B] font-mono">
+                <Phone className="w-3.5 h-3.5" />
+                <span>{client.phoneWhatsApp}</span>
+              </div>
+              {client.email && (
+                <p className="text-[11px] text-[#9AA8B6]">{client.email}</p>
+              )}
             </div>
-          </div>
+          ) : (
+            <div className="glass-pill p-4 rounded-2xl space-y-1.5 self-start md:self-auto border border-white/10 bg-white/[0.02]">
+              <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold text-[#9AA8B6] tracking-wider">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#00CCF2]" />
+                <span>Datos del Titular</span>
+              </div>
+              <p className="text-xs font-bold text-[#F4F7F8] flex items-center gap-1.5">
+                <Lock className="w-3 h-3 text-[#00CCF2]" />
+                <span>Protegidos por Privacidad</span>
+              </p>
+              <p className="text-[10px] text-[#9AA8B6] max-w-[210px] leading-tight">
+                Solo información técnica del vehículo visible. Datos del propietario exclusivos para Administrador.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Quick telemetry metrics */}
@@ -486,6 +566,7 @@ export const VehicleHistoryView: React.FC<VehicleHistoryViewProps> = ({
                               vehicle,
                               client,
                               storageRepository.getCurrentWorkshop().name,
+                              isAdmin,
                             );
                           }}
                           className="px-3 py-1.5 rounded-xl bg-[#00CCF2]/10 hover:bg-[#00CCF2]/20 text-[#00CCF2] border border-[#00CCF2]/30 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"

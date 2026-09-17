@@ -18,6 +18,9 @@ import {
   Zap,
   Activity,
   Award,
+  ShieldCheck,
+  Lock,
+  User,
 } from 'lucide-react';
 import {
   formatDisplayPlate,
@@ -29,12 +32,17 @@ import { Client, Vehicle } from '../types';
 interface ReceptionViewProps {
   onStartNewOrder: (vehicle: Vehicle, client: Client) => void;
   onViewHistory: (vehicleId: string) => void;
+  isAdmin?: boolean;
 }
 
 export const ReceptionView: React.FC<ReceptionViewProps> = ({
   onStartNewOrder,
   onViewHistory,
+  isAdmin: propIsAdmin,
 }) => {
+  const currentUser = storageRepository.getCurrentUser();
+  const isAdmin = propIsAdmin ?? (currentUser?.role === 'admin');
+
   const [plateInput, setPlateInput] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
   const [searchResult, setSearchResult] = useState<{
@@ -368,19 +376,35 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
 
           {/* Technical Specs Grid (Pill style telemetry) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 rounded-2xl bg-[#0D0D0D]/60 border border-white/10 space-y-1">
-              <span className="text-xs text-[#9AA8B6] font-semibold flex items-center gap-1.5">
-                <UserPlus className="w-3.5 h-3.5 text-[#00CCF2]" />
-                Propietario
-              </span>
-              <p className="font-bold text-sm text-[#F4F7F8] truncate">
-                {searchResult.client.fullName}
-              </p>
-              <div className="flex items-center gap-1.5 text-xs text-[#28C98B] font-mono">
-                <Phone className="w-3 h-3" />
-                <span>{searchResult.client.phoneWhatsApp}</span>
+            {isAdmin ? (
+              <div className="p-4 rounded-2xl bg-[#0D0D0D]/60 border border-[#00CCF2]/30 space-y-1">
+                <span className="text-xs text-[#00CCF2] font-semibold flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-[#00CCF2]" />
+                  Propietario (Admin)
+                </span>
+                <p className="font-bold text-sm text-[#F4F7F8] truncate">
+                  {searchResult.client.fullName}
+                </p>
+                <div className="flex items-center gap-1.5 text-xs text-[#28C98B] font-mono">
+                  <Phone className="w-3 h-3" />
+                  <span>{searchResult.client.phoneWhatsApp}</span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="p-4 rounded-2xl bg-[#0D0D0D]/60 border border-white/10 space-y-1">
+                <span className="text-xs text-[#9AA8B6] font-semibold flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#00CCF2]" />
+                  Datos del Titular
+                </span>
+                <p className="font-bold text-xs text-[#F4F7F8] flex items-center gap-1.5">
+                  <Lock className="w-3 h-3 text-[#00CCF2]" />
+                  <span>Protegidos por Privacidad</span>
+                </p>
+                <p className="text-[10px] text-[#9AA8B6]">
+                  Visible solo para Administrador
+                </p>
+              </div>
+            )}
 
             <div className="p-4 rounded-2xl bg-[#0D0D0D]/60 border border-white/10 space-y-1">
               <span className="text-xs text-[#9AA8B6] font-semibold flex items-center gap-1.5">

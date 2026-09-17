@@ -184,6 +184,7 @@ export default function App() {
           <ReceptionView
             onStartNewOrder={handleStartNewOrder}
             onViewHistory={handleViewHistory}
+            isAdmin={currentUser?.role === 'admin'}
           />
         )}
 
@@ -199,6 +200,7 @@ export default function App() {
           <VehicleHistoryView
             initialVehicleId={targetHistoryVehicleId}
             onNewOrder={handleStartNewOrder}
+            isAdmin={currentUser?.role === 'admin'}
           />
         )}
 

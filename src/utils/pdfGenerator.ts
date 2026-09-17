@@ -37,6 +37,7 @@ export function downloadOrderPdf(
   vehicle: Vehicle,
   client: Client,
   workshopName: string = 'V-LA Taller Mecánico',
+  isAdmin: boolean = false,
 ) {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -106,20 +107,31 @@ export function downloadOrderPdf(
   doc.text(`Año: ${vehicle.year || '-'}   |   VIN / Chasis: ${vehicle.vin || '-'}`, 16, y + 25);
   doc.text(`Odómetro de Entrada: ${order.entryMileage.toLocaleString('es-AR')} km${order.exitMileage ? ` | Salida: ${order.exitMileage.toLocaleString('es-AR')} km` : ''}`, 16, y + 31);
 
-  // Column 2: Client
+  // Column 2: Client / Intervention Data
   const col2X = pageWidth / 2 + 6;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(15, 23, 42);
-  doc.text('DATOS DEL TITULAR / CLIENTE', col2X, y + 6);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(51, 65, 85);
-  doc.text(`Nombre: ${client.fullName}`, col2X, y + 13);
-  doc.text(`WhatsApp / Teléfono: ${client.phoneWhatsApp}`, col2X, y + 19);
-  doc.text(`Email: ${client.email || 'No especificado'}`, col2X, y + 25);
-  doc.text(`Estado de Orden: ${order.status.toUpperCase()}`, col2X, y + 31);
+  if (isAdmin) {
+    doc.text('DATOS DEL TITULAR (ADMINISTRACIÓN)', col2X, y + 6);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(51, 65, 85);
+    doc.text(`Nombre: ${client.fullName}`, col2X, y + 13);
+    doc.text(`WhatsApp / Teléfono: ${client.phoneWhatsApp}`, col2X, y + 19);
+    doc.text(`Email: ${client.email || 'No especificado'}`, col2X, y + 25);
+    doc.text(`Estado de Orden: ${order.status.toUpperCase()}`, col2X, y + 31);
+  } else {
+    doc.text('DATOS DE LA INTERVENCIÓN', col2X, y + 6);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(51, 65, 85);
+    doc.text('Titular: Protegido por Privacidad (Solo Admin)', col2X, y + 13);
+    doc.text(`Técnico: ${order.assignedTechnicianName || 'Oficial de Taller'}`, col2X, y + 19);
+    doc.text(`Asesor: ${order.advisorName || 'Recepción'}`, col2X, y + 25);
+    doc.text(`Estado de Orden: ${order.status.toUpperCase()}`, col2X, y + 31);
+  }
 
   y += 40;
 
@@ -276,6 +288,7 @@ export function downloadVehicleHistoryPdf(
   client: Client,
   orders: ServiceOrder[],
   workshopName: string = 'V-LA Taller Mecánico',
+  isAdmin: boolean = false,
 ) {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -332,7 +345,12 @@ export function downloadVehicleHistoryPdf(
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
   doc.text(`Año: ${vehicle.year || '-'}   |   VIN: ${vehicle.vin || '-'}   |   Último Odómetro: ${vehicle.currentMileage.toLocaleString('es-AR')} km`, 16, y + 13);
-  doc.text(`Titular Registrado: ${client.fullName}   |   Contacto WhatsApp: ${client.phoneWhatsApp}`, 16, y + 19.5);
+  
+  if (isAdmin) {
+    doc.text(`Titular Registrado: ${client.fullName}   |   Contacto WhatsApp: ${client.phoneWhatsApp}`, 16, y + 19.5);
+  } else {
+    doc.text('Titular: Protegido por Privacidad (Solo Administrador)   |   Información Técnica Pública', 16, y + 19.5);
+  }
   doc.text(`Última Visita al Taller: ${formatDate(vehicle.lastVisitDate)}`, 16, y + 25);
 
   y += 34;

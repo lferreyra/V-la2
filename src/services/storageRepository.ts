@@ -130,82 +130,10 @@ const SAMPLE_CLIENTS: Client[] = [
     id: 'cli-001',
     workshopId: 'workshop-vla-01',
     fullName: 'Alejandro Morales Silva',
-    phoneWhatsApp: '+34 622 458 910',
+    phoneWhatsApp: '+54 351 242 2637',
     email: 'amorales.silva@email.com',
     createdAt: '2025-04-10T10:00:00.000Z',
     updatedAt: '2025-09-01T11:00:00.000Z',
-  },
-  {
-    id: 'cli-002',
-    workshopId: 'workshop-vla-01',
-    fullName: 'Beatriz Quintana Vega',
-    phoneWhatsApp: '+34 633 112 244',
-    email: 'b.quintana@gmail.com',
-    createdAt: '2025-06-12T09:30:00.000Z',
-    updatedAt: '2025-08-20T16:00:00.000Z',
-  },
-  {
-    id: 'cli-003',
-    workshopId: 'workshop-vla-01',
-    fullName: 'Diego Ferrando Costa',
-    phoneWhatsApp: '+34 644 789 012',
-    email: 'dferrando@empresa.com',
-    createdAt: '2025-08-01T12:15:00.000Z',
-    updatedAt: '2025-09-10T14:20:00.000Z',
-  },
-  {
-    id: 'cli-004-other',
-    workshopId: 'workshop-test-02',
-    fullName: 'Lucía Santos (Cliente Taller Norte)',
-    phoneWhatsApp: '+34 699 333 444',
-    email: 'lucia.santos@mail.es',
-    createdAt: '2025-08-15T09:00:00.000Z',
-    updatedAt: '2025-08-15T09:00:00.000Z',
-  },
-  {
-    id: 'cli-005',
-    workshopId: 'workshop-vla-01',
-    fullName: 'Martín Gómez Rossi',
-    phoneWhatsApp: '+54 351 555 1010',
-    email: 'martin.gomez@empresa.com.ar',
-    createdAt: '2025-05-10T09:00:00.000Z',
-    updatedAt: '2025-08-10T14:00:00.000Z',
-  },
-  {
-    id: 'cli-006',
-    workshopId: 'workshop-vla-01',
-    fullName: 'Gonzalo Benítez',
-    phoneWhatsApp: '+54 351 555 2020',
-    email: 'gbenitez@agro.com.ar',
-    createdAt: '2025-05-18T11:00:00.000Z',
-    updatedAt: '2025-09-01T10:30:00.000Z',
-  },
-  {
-    id: 'cli-007',
-    workshopId: 'workshop-vla-01',
-    fullName: 'Camila Navas',
-    phoneWhatsApp: '+54 351 555 3030',
-    email: 'camila.navas@mail.com',
-    createdAt: '2025-06-05T08:30:00.000Z',
-    updatedAt: '2025-08-25T17:00:00.000Z',
-  },
-  {
-    id: 'cli-008',
-    workshopId: 'workshop-vla-01',
-    fullName: 'Facundo Albarracín',
-    phoneWhatsApp: '+54 351 555 4040',
-    email: 'facundo.alb@gmail.com',
-    createdAt: '2025-07-02T10:00:00.000Z',
-    updatedAt: '2025-09-05T12:00:00.000Z',
-  },
-  {
-    id: 'cli-009',
-    workshopId: 'workshop-vla-01',
-    fullName: 'Mariana Echeverría',
-    phoneWhatsApp: '+54 351 555 5050',
-    email: 'marian.echeverria@outlook.com',
-    createdAt: '2025-07-15T15:00:00.000Z',
-    updatedAt: '2025-08-30T11:00:00.000Z',
   },
 ];
 
@@ -225,134 +153,6 @@ const SAMPLE_VEHICLES: Vehicle[] = [
     lastVisitDate: '2025-08-22T10:15:00.000Z',
     createdAt: '2025-04-10T10:00:00.000Z',
     updatedAt: '2025-08-22T10:15:00.000Z',
-  },
-  {
-    id: 'veh-002',
-    workshopId: 'workshop-vla-01',
-    clientId: 'cli-002',
-    licensePlate: 'AA123BB',
-    licensePlateNormalized: 'AA123BB',
-    brand: 'Toyota',
-    model: 'RAV4 Hybrid',
-    version: '2.5 Dynamic Force AWD Advance',
-    year: 2020,
-    currentMileage: 64200,
-    vin: 'JTMBZREV700084321',
-    lastVisitDate: '2025-09-02T16:40:00.000Z',
-    createdAt: '2025-06-12T09:30:00.000Z',
-    updatedAt: '2025-09-02T16:40:00.000Z',
-  },
-  {
-    id: 'veh-003',
-    workshopId: 'workshop-vla-01',
-    clientId: 'cli-003',
-    licensePlate: 'AB456CD',
-    licensePlateNormalized: 'AB456CD',
-    brand: 'Audi',
-    model: 'A4 Avant',
-    version: '40 TDI S line S tronic quattro',
-    year: 2022,
-    currentMileage: 35100,
-    vin: 'WAUZZZF45NA019933',
-    lastVisitDate: '2025-09-12T08:30:00.000Z',
-    createdAt: '2025-08-01T12:15:00.000Z',
-    updatedAt: '2025-09-12T08:30:00.000Z',
-  },
-  {
-    id: 'veh-004-other',
-    workshopId: 'workshop-test-02',
-    clientId: 'cli-004-other',
-    licensePlate: 'VLA321',
-    licensePlateNormalized: 'VLA321',
-    brand: 'Peugeot',
-    model: '3008',
-    version: '1.2 PureTech Allure',
-    year: 2019,
-    currentMileage: 78000,
-    vin: 'VF3MC9HP8KL012399',
-    lastVisitDate: '2025-08-15T09:00:00.000Z',
-    createdAt: '2025-08-15T09:00:00.000Z',
-    updatedAt: '2025-08-15T09:00:00.000Z',
-  },
-  {
-    id: 'veh-005',
-    workshopId: 'workshop-vla-01',
-    clientId: 'cli-005',
-    licensePlate: 'AF234BG',
-    licensePlateNormalized: 'AF234BG',
-    brand: 'Volkswagen',
-    model: 'Amarok V6',
-    version: '3.0 TDI Highline 4x4 258cv',
-    year: 2022,
-    currentMileage: 52400,
-    vin: 'WV1ZZZ2HZNH044122',
-    lastVisitDate: '2025-08-10T14:00:00.000Z',
-    createdAt: '2025-05-10T09:00:00.000Z',
-    updatedAt: '2025-08-10T14:00:00.000Z',
-  },
-  {
-    id: 'veh-006',
-    workshopId: 'workshop-vla-01',
-    clientId: 'cli-006',
-    licensePlate: 'AD567KL',
-    licensePlateNormalized: 'AD567KL',
-    brand: 'Toyota',
-    model: 'Hilux',
-    version: '2.8 TDI SRX 4x4 Automática',
-    year: 2021,
-    currentMileage: 89000,
-    vin: '8AJBA3CD4M1023948',
-    lastVisitDate: '2025-09-01T10:30:00.000Z',
-    createdAt: '2025-05-18T11:00:00.000Z',
-    updatedAt: '2025-09-01T10:30:00.000Z',
-  },
-  {
-    id: 'veh-007',
-    workshopId: 'workshop-vla-01',
-    clientId: 'cli-007',
-    licensePlate: 'AE890OP',
-    licensePlateNormalized: 'AE890OP',
-    brand: 'Ford',
-    model: 'Ranger',
-    version: '2.0 Bi-Turbo Limited 4WD',
-    year: 2023,
-    currentMileage: 28400,
-    vin: '8AFAR22L3N1094832',
-    lastVisitDate: '2025-08-25T17:00:00.000Z',
-    createdAt: '2025-06-05T08:30:00.000Z',
-    updatedAt: '2025-08-25T17:00:00.000Z',
-  },
-  {
-    id: 'veh-008',
-    workshopId: 'workshop-vla-01',
-    clientId: 'cli-008',
-    licensePlate: 'AC345RT',
-    licensePlateNormalized: 'AC345RT',
-    brand: 'Peugeot',
-    model: '208',
-    version: '1.6 VTi Feline Tiptronic',
-    year: 2022,
-    currentMileage: 41200,
-    vin: '8ADCC9HD3NE019483',
-    lastVisitDate: '2025-09-05T12:00:00.000Z',
-    createdAt: '2025-07-02T10:00:00.000Z',
-    updatedAt: '2025-09-05T12:00:00.000Z',
-  },
-  {
-    id: 'veh-009',
-    workshopId: 'workshop-vla-01',
-    clientId: 'cli-009',
-    licensePlate: 'AB678YZ',
-    licensePlateNormalized: 'AB678YZ',
-    brand: 'Chevrolet',
-    model: 'Cruze',
-    version: '1.4T Premier Sedan AT',
-    year: 2021,
-    currentMileage: 58900,
-    vin: '8AGBF69M9MR029384',
-    lastVisitDate: '2025-08-30T11:00:00.000Z',
-    createdAt: '2025-07-15T15:00:00.000Z',
-    updatedAt: '2025-08-30T11:00:00.000Z',
   },
 ];
 
@@ -494,169 +294,6 @@ const SAMPLE_ORDERS: ServiceOrder[] = [
     updatedAt: '2025-08-22T15:00:00.000Z',
     closedAt: '2025-08-22T15:00:00.000Z',
   },
-  {
-    id: 'ord-003',
-    orderNumber: 'OS-2025-028',
-    workshopId: 'workshop-vla-01',
-    vehicleId: 'veh-002',
-    clientId: 'cli-002',
-    licensePlate: 'AA123BB',
-    licensePlateNormalized: 'AA123BB',
-    entryDate: '2025-09-02T16:40:00.000Z',
-    entryMileage: 64200,
-    visitReason: 'Mantenimiento de 60.000 km, comprobación del sistema híbrido y filtros.',
-    oil: {
-      done: 'si',
-      brand: 'Motul Hybrid',
-      specification: 'API SP / ILSAC GF-6A',
-      viscosity: '0W-16',
-    },
-    filters: {
-      done: 'si',
-      items: [
-        { id: 'f-4', type: 'Aceite', brand: 'Toyota Genuine Parts' },
-        { id: 'f-5', type: 'Aire de motor', brand: 'Toyota Genuine Parts' },
-        { id: 'f-6', type: 'Habitáculo (Cabina)', brand: 'Denso Carbon Active' },
-      ],
-    },
-    mechanicalWork: {
-      description:
-        'Sustitución de lubricante de motor con viscosidad ultra baja recomendada para ciclo Atkinson. Lectura de parámetros de batería híbrida con scanner: celdas balanceadas con desviación inferior a 0.02V. Limpieza de conductos de refrigeración del pack de baterías.',
-      futureRecommendations:
-        'Verificar líquido de frenos DOT 4 en próxima visita de primavera.',
-      partsReplacedNotes:
-        'Filtro de aceite original Toyota 04152-YZZA6, Filtro de aire 17801-F0020, Filtro de habitáculo Denso carbon activado. 4.2L Aceite sintético 0W-16 Motul Hybrid.',
-      technicalObservations:
-        'Comprobación del inversor y circuito de alta tensión sin fugas de aislamiento. Inyector de bypass y bujías revisadas sin depósitos anómalos.',
-    },
-    evidence: [],
-    status: 'listo',
-    statusHistory: [
-      {
-        from: null,
-        to: 'recibido',
-        timestamp: '2025-09-02T16:40:00.000Z',
-        userId: 'usr-adv-01',
-        userName: 'Laura Méndez',
-        role: 'advisor',
-      },
-      {
-        from: 'recibido',
-        to: 'en trabajo',
-        timestamp: '2025-09-03T08:30:00.000Z',
-        userId: 'usr-tech-01',
-        userName: 'Mateo R.',
-        role: 'technician',
-      },
-      {
-        from: 'en trabajo',
-        to: 'listo',
-        timestamp: '2025-09-03T12:00:00.000Z',
-        userId: 'usr-tech-01',
-        userName: 'Mateo R.',
-        role: 'technician',
-        note: 'Trabajos finalizados con éxito y test de carretera sin anomalías.',
-      },
-    ],
-    assignedTechnicianId: 'usr-tech-01',
-    assignedTechnicianName: 'Mateo R.',
-    advisorId: 'usr-adv-01',
-    advisorName: 'Laura Méndez',
-    createdAt: '2025-09-02T16:40:00.000Z',
-    updatedAt: '2025-09-03T12:00:00.000Z',
-  },
-  {
-    id: 'ord-004',
-    orderNumber: 'OS-2025-035',
-    workshopId: 'workshop-vla-01',
-    vehicleId: 'veh-003',
-    clientId: 'cli-003',
-    licensePlate: 'AB456CD',
-    licensePlateNormalized: 'AB456CD',
-    entryDate: '2025-09-12T08:30:00.000Z',
-    entryMileage: 35100,
-    visitReason: 'Testigo de control de emisiones encendido intermitente y pérdida de potencia en alta.',
-    oil: {
-      done: 'no_informado',
-    },
-    filters: {
-      done: 'si',
-      items: [
-        { id: 'f-7', type: 'Combustible', brand: 'UFI Filters Diesel' },
-      ],
-    },
-    mechanicalWork: {
-      description:
-        'Diagnóstico OBD con código P2002 (eficiencia de filtro de partículas diésel). Se detectó sensor diferencial de presión con lectura errática. Se sustituye sensor y se fuerza regeneración estática en banco.',
-      futureRecommendations:
-        'Se recomienda realizar ciclo en autopista a más de 2.500 rpm durante 20 minutos tras entrega.',
-      partsReplacedNotes:
-        'Sensor de presión diferencial DPF Bosch ref 0281006005 sustituido. Filtro de gasoil UFI montado con purga electrónica del circuito de combustible.',
-      technicalObservations:
-        'Saturación de hollín post-regeneración reducida al 6%. Presión diferencial en ralentí estable a 4 hPa. Tensión de alternador a 14.4V.',
-    },
-    evidence: [],
-    status: 'en trabajo',
-    statusHistory: [
-      {
-        from: null,
-        to: 'recibido',
-        timestamp: '2025-09-12T08:30:00.000Z',
-        userId: 'usr-adv-01',
-        userName: 'Laura Méndez',
-        role: 'advisor',
-      },
-      {
-        from: 'recibido',
-        to: 'inspección',
-        timestamp: '2025-09-12T09:00:00.000Z',
-        userId: 'usr-tech-01',
-        userName: 'Mateo R.',
-        role: 'technician',
-      },
-      {
-        from: 'inspección',
-        to: 'en trabajo',
-        timestamp: '2025-09-12T10:15:00.000Z',
-        userId: 'usr-tech-01',
-        userName: 'Mateo R.',
-        role: 'technician',
-      },
-    ],
-    assignedTechnicianId: 'usr-tech-01',
-    assignedTechnicianName: 'Mateo R.',
-    advisorId: 'usr-adv-01',
-    advisorName: 'Laura Méndez',
-    createdAt: '2025-09-12T08:30:00.000Z',
-    updatedAt: '2025-09-12T10:15:00.000Z',
-  },
-  {
-    id: 'ord-005-other',
-    orderNumber: 'OS-NOR-001',
-    workshopId: 'workshop-test-02',
-    vehicleId: 'veh-004-other',
-    clientId: 'cli-004-other',
-    licensePlate: 'VLA321',
-    licensePlateNormalized: 'VLA321',
-    entryDate: '2025-08-15T09:00:00.000Z',
-    entryMileage: 78000,
-    visitReason: 'Cambio de pastillas delanteras.',
-    oil: { done: 'no' },
-    filters: { done: 'no', items: [] },
-    mechanicalWork: {
-      description: 'Trabajo en Taller Norte SL',
-      futureRecommendations: '',
-      partsReplacedNotes: 'Juego de pastillas de freno delanteras Brembo P61066.',
-      technicalObservations: 'Inspección ocular conforme.',
-    },
-    evidence: [],
-    status: 'cerrado',
-    statusHistory: [],
-    advisorId: 'usr-other-02',
-    advisorName: 'Javier Pérez',
-    createdAt: '2025-08-15T09:00:00.000Z',
-    updatedAt: '2025-08-15T09:00:00.000Z',
-  },
 ];
 
 const SAMPLE_REMINDERS: Reminder[] = [
@@ -666,27 +303,13 @@ const SAMPLE_REMINDERS: Reminder[] = [
     vehicleId: 'veh-001',
     licensePlate: 'VLA481',
     clientName: 'Alejandro Morales Silva',
-    clientWhatsApp: '+34 622 458 910',
+    clientWhatsApp: '+54 351 242 2637',
     title: 'Próximo cambio de bujías (60.000 km)',
     dueDate: '2025-11-15',
     dueMileage: 60000,
     completed: false,
     notes: 'Recomendado en la última revisión de frenos.',
     createdAt: '2025-08-22T15:05:00.000Z',
-  },
-  {
-    id: 'rem-002',
-    workshopId: 'workshop-vla-01',
-    vehicleId: 'veh-002',
-    licensePlate: 'AA123BB',
-    clientName: 'Beatriz Quintana Vega',
-    clientWhatsApp: '+34 633 112 244',
-    title: 'Revisión semestral de líquido de frenos DOT 4',
-    dueDate: '2025-10-30',
-    dueMileage: 70000,
-    completed: false,
-    notes: 'Avisar a la clienta con 3 días de antelación.',
-    createdAt: '2025-09-03T12:05:00.000Z',
   },
 ];
 
@@ -818,49 +441,31 @@ export const SAMPLE_APPOINTMENTS: AppointmentSlot[] = [
     startTime: '14:00',
     endTime: '15:00',
     clientName: 'Alejandro Morales Silva',
-    clientPhone: '+34 622 458 910',
+    clientPhone: '+54 351 242 2637',
     clientEmail: 'amorales.silva@email.com',
     licensePlate: 'VLA481',
     serviceId: 'svc-001',
     serviceName: 'Mantenimiento Preventivo 10.000 km',
-    notes: 'Revisión rápida de nivel de refrigerante antes de entrega.',
+    notes: 'Revisión técnica de control para Volkswagen Golf GTI VLA481.',
     status: 'reservado',
     googleEventId: 'gcal-evt-101',
     googleCalendarLink: 'https://calendar.google.com/calendar/r/eventedit?text=Mantenimiento+VLA481',
     createdAt: '2026-09-12T10:00:00.000Z',
   },
-  {
-    id: 'apt-002',
-    workshopId: 'workshop-vla-01',
-    date: '2026-09-14',
-    startTime: '16:00',
-    endTime: '17:00',
-    clientName: 'Beatriz Quintana Vega',
-    clientPhone: '+34 633 112 244',
-    clientEmail: 'b.quintana@gmail.com',
-    licensePlate: 'AA123BB',
-    serviceId: 'svc-003',
-    serviceName: 'Diagnosis Electrónica & Lectura OBD',
-    notes: 'Lectura y borrado de aviso de mantenimiento en Toyota RAV4.',
-    status: 'reservado',
-    googleEventId: 'gcal-evt-102',
-    googleCalendarLink: 'https://calendar.google.com/calendar/r/eventedit?text=Diagnosis+AA123BB',
-    createdAt: '2026-09-12T14:30:00.000Z',
-  },
 ];
 
 const STORAGE_KEYS = {
-  WORKSHOPS: 'vla_workshops_v2',
-  CLIENTS: 'vla_clients_v2',
-  VEHICLES: 'vla_vehicles_v2',
-  ORDERS: 'vla_orders_v2',
-  REMINDERS: 'vla_reminders_v2',
-  SERVICES: 'vla_services_v2',
-  SCHEDULES: 'vla_schedules_v2',
-  APPOINTMENTS: 'vla_appointments_v2',
-  GCAL_STATUS: 'vla_gcal_status_v2',
-  CURRENT_WORKSHOP_ID: 'vla_current_workshop_id_v2',
-  CURRENT_USER_UID: 'vla_current_user_uid_v2',
+  WORKSHOPS: 'vla_workshops_v4',
+  CLIENTS: 'vla_clients_v4',
+  VEHICLES: 'vla_vehicles_v4',
+  ORDERS: 'vla_orders_v4',
+  REMINDERS: 'vla_reminders_v4',
+  SERVICES: 'vla_services_v4',
+  SCHEDULES: 'vla_schedules_v4',
+  APPOINTMENTS: 'vla_appointments_v4',
+  GCAL_STATUS: 'vla_gcal_status_v4',
+  CURRENT_WORKSHOP_ID: 'vla_current_workshop_id_v4',
+  CURRENT_USER_UID: 'vla_current_user_uid_v4',
 };
 
 class StorageRepository {
@@ -882,7 +487,7 @@ class StorageRepository {
     pendingSyncCount: 0,
   };
   private currentWorkshopId: string = 'workshop-vla-01';
-  private currentUserUid: string = 'usr-admin-01';
+  private currentUserUid: string = 'usr-adv-01';
 
   constructor() {
     this.init();
@@ -943,21 +548,31 @@ class StorageRepository {
         this.currentWorkshopId = storedWId;
       }
 
-      const storedUId = localStorage.getItem(STORAGE_KEYS.CURRENT_USER_UID);
-      if (storedUId && INITIAL_USERS.some((u) => u.uid === storedUId)) {
-        this.currentUserUid = storedUId;
-      }
-
+      // Ensure admin is NOT logged in by default unless explicit active session exists
       const storedAuthSession = localStorage.getItem('vla_auth_session');
       if (storedAuthSession) {
         try {
           const session = JSON.parse(storedAuthSession);
-          if (session?.uid && INITIAL_USERS.some((u) => u.uid === session.uid)) {
+          if (session?.uid && session?.role === 'admin' && INITIAL_USERS.some((u) => u.uid === session.uid)) {
             this.currentUserUid = session.uid;
+          } else {
+            this.currentUserUid = 'usr-adv-01';
           }
         } catch (_) {
-          // ignore parsing error
+          this.currentUserUid = 'usr-adv-01';
         }
+      } else {
+        this.currentUserUid = 'usr-adv-01';
+      }
+
+      // Enforce clean single-vehicle database for production
+      if (this.vehicles.length > 1) {
+        this.vehicles = [...SAMPLE_VEHICLES];
+        this.clients = [...SAMPLE_CLIENTS];
+        this.orders = [...SAMPLE_ORDERS];
+        this.reminders = [...SAMPLE_REMINDERS];
+        this.appointments = [...SAMPLE_APPOINTMENTS];
+        this.persist();
       }
     } catch (e) {
       console.warn('LocalStorage error or unavailable, fallback to in-memory state', e);
@@ -990,15 +605,23 @@ class StorageRepository {
     }
   }
 
-  public resetToDemoData() {
+  public resetToCleanProductionData() {
     this.workshops = [...INITIAL_WORKSHOPS];
     this.clients = [...SAMPLE_CLIENTS];
     this.vehicles = [...SAMPLE_VEHICLES];
     this.orders = [...SAMPLE_ORDERS];
     this.reminders = [...SAMPLE_REMINDERS];
+    this.appointments = [...SAMPLE_APPOINTMENTS];
     this.currentWorkshopId = 'workshop-vla-01';
     this.currentUserUid = 'usr-adv-01';
+    try {
+      localStorage.removeItem('vla_auth_session');
+    } catch (_) {}
     this.persist();
+  }
+
+  public resetToDemoData() {
+    this.resetToCleanProductionData();
   }
 
   // License plate helper

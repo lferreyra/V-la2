@@ -21,7 +21,7 @@ import { Client, ServiceOrder, UserProfile, UserRole, Vehicle, Workshop } from '
 export default function App() {
   const [currentView, setCurrentView] = useState<
     'reception' | 'dashboard' | 'history' | 'landing' | 'new-order' | 'admin'
-  >('reception');
+  >('landing');
 
   // Theme mode: 'dark' | 'light'
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {

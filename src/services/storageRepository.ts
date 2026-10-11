@@ -525,9 +525,9 @@ class StorageRepository {
 
       const storedServices = localStorage.getItem(STORAGE_KEYS.SERVICES);
       this.services = storedServices ? JSON.parse(storedServices) : SAMPLE_SERVICES;
-      // Ensure prices are in Argentine Pesos (convert legacy demo values)
+      // Ensure prices are in Argentine Pesos (convert legacy demo values only if > 0)
       this.services.forEach((s) => {
-        if (s.basePrice < 1000) {
+        if (s.basePrice > 0 && s.basePrice < 1000) {
           s.basePrice = s.basePrice * 1000;
         }
       });

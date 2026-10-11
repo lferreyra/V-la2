@@ -16,9 +16,7 @@ import {
   Clock,
   ExternalLink,
   MessageCircle,
-  Lock,
 } from 'lucide-react';
-import { BrandWordmark } from './BrandWordmark';
 import {
   storageRepository,
   formatARS,
@@ -100,11 +98,6 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             {/* Left Content (7 cols) */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              {/* Official Brand Logo Emblem */}
-              <div className="flex justify-center lg:justify-start">
-                <BrandWordmark size="lg" />
-              </div>
-
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#00CCF2]/10 border border-[#00CCF2]/30 text-xs font-mono font-bold text-[#00CCF2]">
                 <Wrench className="w-4 h-4 text-[#00CCF2]" />
                 <span>TALLER MECÁNICO DE CONFIANZA & MECÁNICA GENERAL</span>
@@ -320,7 +313,7 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
             </h2>
           </div>
           <p className="text-sm text-[#9AA8B6] max-w-md">
-            Tarifas transparentes expresadas en pesos argentinos ($). Atención profesional con diagnóstico previo y repuestos de máxima fiabilidad.
+            Tarifas oficiales en pesos argentinos ($) y presupuestos a medida según modelo. Atención profesional con diagnóstico previo y repuestos de máxima fiabilidad.
           </p>
         </div>
 
@@ -330,16 +323,22 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
             const title = isCatalogItem ? svc.name : svc.title;
             const desc = isCatalogItem ? svc.description : svc.desc;
             const tag = isCatalogItem ? svc.category?.toUpperCase() || 'MECÁNICA' : svc.tag;
+            const hasPrice = isCatalogItem ? typeof svc.basePrice === 'number' && svc.basePrice > 0 : true;
             const priceFormatted = isCatalogItem
               ? formatARS(svc.basePrice)
               : '$ 95.000';
-            const duration = isCatalogItem ? `${svc.durationMinutes} min` : '45-90 min';
-            const interval = isCatalogItem && svc.recommendedIntervalKm
-              ? `${svc.recommendedIntervalKm.toLocaleString('es-AR')} km`
-              : 'Revisión periódica';
+            const duration = isCatalogItem
+              ? `${svc.estimatedDurationMinutes || svc.durationMinutes || 60} min`
+              : '45-90 min';
+            const interval =
+              isCatalogItem && (svc.recommendedMileageInterval || svc.recommendedIntervalKm)
+                ? `${(svc.recommendedMileageInterval || svc.recommendedIntervalKm).toLocaleString('es-AR')} km`
+                : 'Revisión periódica';
 
             const whatsappServiceUrl = WHATSAPP_CONFIG.createCustomUrl(
-              `Hola V-LA, quiero solicitar un turno para "${title}" (${priceFormatted}), que disponibilidad tienen?`,
+              hasPrice
+                ? `Hola V-LA, quiero solicitar un turno para "${title}" (${priceFormatted}), ¿qué disponibilidad tienen?`
+                : `Hola V-LA, quiero solicitar un turno y consultar presupuesto para "${title}", ¿qué disponibilidad tienen?`,
             );
 
             return (
@@ -373,12 +372,21 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
                     <span className="text-[11px] text-[#9AA8B6] font-medium">
                       Intervalo: <strong className="text-[#F4F7F8]">{interval}</strong>
                     </span>
-                    <div className="text-right">
-                      <span className="text-[10px] text-[#28C98B] font-mono block">PRECIO FINAL</span>
-                      <span className="text-xl font-black font-mono text-[#28C98B]">
-                        {priceFormatted}
-                      </span>
-                    </div>
+                    {hasPrice ? (
+                      <div className="text-right">
+                        <span className="text-[10px] text-[#28C98B] font-mono block">PRECIO FINAL</span>
+                        <span className="text-xl font-black font-mono text-[#28C98B]">
+                          {priceFormatted}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="text-right">
+                        <span className="text-[10px] text-[#00CCF2] font-mono block">PRESUPUESTO</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#00CCF2]/10 border border-[#00CCF2]/30 text-xs font-bold text-[#00CCF2]">
+                          A consultar / A medida
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <a
@@ -388,7 +396,7 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
                     className="w-full py-2.5 px-4 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366] text-[#25D366] hover:text-[#0D0D0D] border border-[#25D366]/30 text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer group-hover:shadow-[0_0_15px_rgba(37,211,102,0.25)]"
                   >
                     <MessageCircle className="w-4 h-4 fill-current" />
-                    <span>Sacar Turno por WhatsApp</span>
+                    <span>{hasPrice ? 'Sacar Turno por WhatsApp' : 'Consultar Presupuesto & Turno'}</span>
                   </a>
                 </div>
               </div>

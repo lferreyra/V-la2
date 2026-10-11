@@ -26,6 +26,7 @@ import {
   Save,
   Check,
   TrendingUp,
+  Pencil,
 } from 'lucide-react';
 import { AnalyticsDashboardWidget } from './AnalyticsDashboardWidget';
 import {
@@ -71,8 +72,22 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [newDescription, setNewDescription] = useState('');
   const [newDuration, setNewDuration] = useState<number>(60);
   const [newPrice, setNewPrice] = useState<number>(95000);
+  const [newNoPrice, setNewNoPrice] = useState<boolean>(false);
   const [newIntervalKm, setNewIntervalKm] = useState<number>(10000);
   const [newRequiresElevator, setNewRequiresElevator] = useState<boolean>(true);
+
+  // Edit Service Form State
+  const [editingService, setEditingService] = useState<WorkshopService | null>(null);
+  const [editCode, setEditCode] = useState('');
+  const [editName, setEditName] = useState('');
+  const [editCategory, setEditCategory] = useState<ServiceCategory>('mantenimiento');
+  const [editDescription, setEditDescription] = useState('');
+  const [editDuration, setEditDuration] = useState<number>(60);
+  const [editPrice, setEditPrice] = useState<number>(0);
+  const [editNoPrice, setEditNoPrice] = useState<boolean>(false);
+  const [editIntervalKm, setEditIntervalKm] = useState<number | string>('');
+  const [editRequiresElevator, setEditRequiresElevator] = useState<boolean>(true);
+  const [editActive, setEditActive] = useState<boolean>(true);
 
   // Workshop Location & Google Maps Configuration
   const [workshopAddress, setWorkshopAddress] = useState<string>(
@@ -173,27 +188,95 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         newCode.trim() ||
         `SRV-${newCategory.slice(0, 4).toUpperCase()}-${Math.floor(10 + Math.random() * 90)}`;
 
+      const finalPrice = newNoPrice ? 0 : Math.max(0, Number(newPrice) || 0);
+
       storageRepository.createWorkshopService({
         code: generatedCode,
         name: newName.trim(),
         category: newCategory,
         description: newDescription.trim() || 'Servicio estándar con verificación técnica de calidad.',
         estimatedDurationMinutes: Number(newDuration) || 60,
-        basePrice: Number(newPrice) || 0,
+        basePrice: finalPrice,
         recommendedMileageInterval: newIntervalKm ? Number(newIntervalKm) : undefined,
         requiresElevator: newRequiresElevator,
         active: true,
       });
 
-      showToast(`Servicio "${newName}" creado y añadido al catálogo oficial.`);
+      showToast(
+        finalPrice === 0
+          ? `Servicio "${newName}" creado y publicado SIN PRECIO (a presupuestar en landing).`
+          : `Servicio "${newName}" creado y añadido al catálogo (${formatARS(finalPrice)}).`,
+      );
       setShowNewServiceModal(false);
       // Reset form
       setNewCode('');
       setNewName('');
       setNewDescription('');
+      setNewPrice(95000);
+      setNewNoPrice(false);
       reloadData();
     } catch (err: any) {
       showToast(err.message || 'Error al crear servicio.');
+    }
+  };
+
+  // Open Edit Service Modal
+  const handleOpenEditModal = (service: WorkshopService) => {
+    if (!isAdmin) {
+      showToast('Solo el Administrador puede editar los servicios.');
+      return;
+    }
+    setEditingService(service);
+    setEditCode(service.code);
+    setEditName(service.name);
+    setEditCategory(service.category);
+    setEditDescription(service.description);
+    setEditDuration(service.estimatedDurationMinutes);
+    const isZero = !service.basePrice || service.basePrice <= 0;
+    setEditNoPrice(isZero);
+    setEditPrice(isZero ? 0 : service.basePrice);
+    setEditIntervalKm(service.recommendedMileageInterval ?? '');
+    setEditRequiresElevator(service.requiresElevator);
+    setEditActive(service.active);
+  };
+
+  // Save Service Edits
+  const handleSaveEditService = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin) {
+      showToast('Solo el Administrador puede editar los servicios.');
+      return;
+    }
+    if (!editingService) return;
+    if (!editName.trim()) {
+      showToast('Por favor introduce el nombre del servicio.');
+      return;
+    }
+
+    try {
+      const finalPrice = editNoPrice ? 0 : Math.max(0, Number(editPrice) || 0);
+
+      storageRepository.updateWorkshopService(editingService.id, {
+        code: editCode.trim() || editingService.code,
+        name: editName.trim(),
+        category: editCategory,
+        description: editDescription.trim() || 'Servicio estándar con verificación técnica de calidad.',
+        estimatedDurationMinutes: Number(editDuration) || 60,
+        basePrice: finalPrice,
+        recommendedMileageInterval: editIntervalKm ? Number(editIntervalKm) : undefined,
+        requiresElevator: editRequiresElevator,
+        active: editActive,
+      });
+
+      showToast(
+        finalPrice === 0
+          ? `Servicio "${editName}" actualizado: Publicado SIN PRECIO ($0 no se muestra en landing).`
+          : `Servicio "${editName}" actualizado con precio ${formatARS(finalPrice)}.`,
+      );
+      setEditingService(null);
+      reloadData();
+    } catch (err: any) {
+      showToast(err.message || 'Error al guardar cambios.');
     }
   };
 
@@ -595,9 +678,20 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         Cada {service.recommendedMileageInterval.toLocaleString()} km
                       </span>
                     )}
-                    <span className="text-base font-extrabold text-[#28C98B]">
-                      {formatARS(service.basePrice)}
-                    </span>
+                    {service.basePrice > 0 ? (
+                      <span className="text-base font-extrabold text-[#28C98B] font-mono">
+                        {formatARS(service.basePrice)}
+                      </span>
+                    ) : (
+                      <div className="text-right">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#00CCF2]/10 border border-[#00CCF2]/30 text-[10px] font-bold text-[#00CCF2]">
+                          Sin precio ($0)
+                        </span>
+                        <span className="text-[9px] text-[#9AA8B6] block">
+                          Oculto en landing
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Actions (Admin Controls) */}
@@ -613,13 +707,25 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       {service.active ? 'Activo en Taller' : 'Desactivado'}
                     </button>
 
-                    <button
-                      onClick={() => handleDeleteService(service.id, service.name)}
-                      className="p-1.5 rounded-lg text-[#9AA8B6] hover:text-[#F21616] hover:bg-[#F21616]/10 transition-colors"
-                      title="Eliminar servicio"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditModal(service)}
+                        className="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#9AA8B6] hover:text-[#00CCF2] hover:bg-[#00CCF2]/10 transition-colors flex items-center gap-1 cursor-pointer"
+                        title="Editar servicio y precio"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Editar</span>
+                      </button>
+
+                      <button
+                        onClick={() => handleDeleteService(service.id, service.name)}
+                        className="p-1.5 rounded-lg text-[#9AA8B6] hover:text-[#F21616] hover:bg-[#F21616]/10 transition-colors cursor-pointer"
+                        title="Eliminar servicio"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1507,9 +1613,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   </label>
                   <input
                     type="number"
-                    value={newPrice}
-                    onChange={(e) => setNewPrice(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-[#1A1C20] border border-white/10 text-xs text-[#F4F7F8] font-mono outline-none focus:border-[#00CCF2]"
+                    min="0"
+                    disabled={newNoPrice}
+                    value={newNoPrice ? 0 : newPrice}
+                    onChange={(e) => setNewPrice(Math.max(0, Number(e.target.value) || 0))}
+                    placeholder={newNoPrice ? 'Sin precio ($0)' : 'Ej. 95000'}
+                    className={`w-full px-3 py-2 rounded-xl bg-[#1A1C20] border text-xs text-[#F4F7F8] font-mono outline-none transition-all ${
+                      newNoPrice
+                        ? 'border-white/5 opacity-50 cursor-not-allowed'
+                        : 'border-white/10 focus:border-[#00CCF2]'
+                    }`}
                   />
                 </div>
 
@@ -1539,6 +1652,33 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 </div>
               </div>
 
+              {/* Zero-price / No-price option banner */}
+              <div
+                className={`p-3.5 rounded-2xl border transition-all ${
+                  newNoPrice
+                    ? 'bg-[#00CCF2]/10 border-[#00CCF2]/40'
+                    : 'bg-white/[0.03] border-white/[0.08]'
+                }`}
+              >
+                <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-[#F4F7F8]">
+                  <input
+                    type="checkbox"
+                    checked={newNoPrice}
+                    onChange={(e) => {
+                      setNewNoPrice(e.target.checked);
+                      if (e.target.checked) setNewPrice(0);
+                    }}
+                    className="w-4 h-4 rounded bg-[#1A1C20] border-white/20 text-[#00CCF2] focus:ring-0 cursor-pointer"
+                  />
+                  <span>Publicar sin precio ($0 / A presupuestar en la web)</span>
+                </label>
+                <p className="text-[11px] text-[#9AA8B6] leading-relaxed mt-1.5 pl-6.5">
+                  {newNoPrice
+                    ? '✓ El servicio se publicará en la landing sin mostrar importe ($0 queda completamente oculto). El cliente verá "A consultar / A medida" para solicitar cotización por WhatsApp.'
+                    : 'Si marcas esta opción o colocas $0, el servicio se publicará sin revelar precio en la página pública.'}
+                </p>
+              </div>
+
               <div className="flex items-center gap-2 pt-2">
                 <input
                   type="checkbox"
@@ -1556,15 +1696,221 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowNewServiceModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#9AA8B6] hover:text-white"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#9AA8B6] hover:text-white cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#00CCF2] to-[#087E91] text-[#0D0D0D] font-bold text-xs shadow-lg hover:brightness-110 transition-all"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#00CCF2] to-[#087E91] text-[#0D0D0D] font-bold text-xs shadow-lg hover:brightness-110 transition-all cursor-pointer"
                 >
                   Guardar y Activar en Catálogo
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: EDITAR SERVICIO EXISTENTE (SOLO ADMIN) ================= */}
+      {editingService && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
+          <div className="w-full max-w-xl glass-panel p-6 sm:p-8 rounded-3xl border border-[#00CCF2]/30 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#00CCF2]/20 text-[#00CCF2] flex items-center justify-center">
+                  <Pencil className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#F4F7F8]">
+                    Editar Servicio y Tarifa
+                  </h3>
+                  <span className="text-[10px] text-[#00CCF2] font-mono">
+                    Código: {editingService.code} · Rol Administrador
+                  </span>
+                </div>
+              </div>
+              <button
+                onClick={() => setEditingService(null)}
+                className="p-1.5 rounded-lg text-[#9AA8B6] hover:text-[#F4F7F8] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditService} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[11px] text-[#9AA8B6] font-semibold block mb-1">
+                    Código del Servicio
+                  </label>
+                  <input
+                    type="text"
+                    value={editCode}
+                    onChange={(e) => setEditCode(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#1A1C20] border border-white/10 text-xs text-[#F4F7F8] font-mono outline-none focus:border-[#00CCF2]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] text-[#9AA8B6] font-semibold block mb-1">
+                    Categoría
+                  </label>
+                  <select
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value as ServiceCategory)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#1A1C20] border border-white/10 text-xs text-[#F4F7F8] outline-none focus:border-[#00CCF2]"
+                  >
+                    <option value="mantenimiento">Mantenimiento</option>
+                    <option value="frenos">Frenos</option>
+                    <option value="motor">Motor</option>
+                    <option value="suspension">Suspensión</option>
+                    <option value="electronica">Electrónica</option>
+                    <option value="climatizacion">Climatización</option>
+                    <option value="itv">Pre-ITV</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] text-[#9AA8B6] font-semibold block mb-1">
+                  Nombre Oficial del Servicio *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#1A1C20] border border-white/10 text-xs text-[#F4F7F8] outline-none focus:border-[#00CCF2]"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] text-[#9AA8B6] font-semibold block mb-1">
+                  Descripción Operativa del Trabajo
+                </label>
+                <textarea
+                  rows={3}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#1A1C20] border border-white/10 text-xs text-[#F4F7F8] outline-none focus:border-[#00CCF2]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="text-[11px] text-[#9AA8B6] font-semibold block mb-1">
+                    Precio Base ($ ARS)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    disabled={editNoPrice}
+                    value={editNoPrice ? 0 : editPrice}
+                    onChange={(e) => setEditPrice(Math.max(0, Number(e.target.value) || 0))}
+                    placeholder={editNoPrice ? 'Sin precio ($0)' : 'Ej. 95000'}
+                    className={`w-full px-3 py-2 rounded-xl bg-[#1A1C20] border text-xs text-[#F4F7F8] font-mono outline-none transition-all ${
+                      editNoPrice
+                        ? 'border-white/5 opacity-50 cursor-not-allowed'
+                        : 'border-white/10 focus:border-[#00CCF2]'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] text-[#9AA8B6] font-semibold block mb-1">
+                    Duración (min)
+                  </label>
+                  <input
+                    type="number"
+                    value={editDuration}
+                    onChange={(e) => setEditDuration(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl bg-[#1A1C20] border border-white/10 text-xs text-[#F4F7F8] font-mono outline-none focus:border-[#00CCF2]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] text-[#9AA8B6] font-semibold block mb-1">
+                    Intervalo Recomendado (km)
+                  </label>
+                  <input
+                    type="number"
+                    value={editIntervalKm}
+                    onChange={(e) => setEditIntervalKm(e.target.value)}
+                    placeholder="Ej. 60000"
+                    className="w-full px-3 py-2 rounded-xl bg-[#1A1C20] border border-white/10 text-xs text-[#F4F7F8] font-mono outline-none focus:border-[#00CCF2]"
+                  />
+                </div>
+              </div>
+
+              {/* Zero-price / No-price option banner */}
+              <div
+                className={`p-3.5 rounded-2xl border transition-all ${
+                  editNoPrice
+                    ? 'bg-[#00CCF2]/10 border-[#00CCF2]/40'
+                    : 'bg-white/[0.03] border-white/[0.08]'
+                }`}
+              >
+                <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-[#F4F7F8]">
+                  <input
+                    type="checkbox"
+                    checked={editNoPrice}
+                    onChange={(e) => {
+                      setEditNoPrice(e.target.checked);
+                      if (e.target.checked) setEditPrice(0);
+                    }}
+                    className="w-4 h-4 rounded bg-[#1A1C20] border-white/20 text-[#00CCF2] focus:ring-0 cursor-pointer"
+                  />
+                  <span>Dejar sin precio ($0 / Ocultar precio en landing)</span>
+                </label>
+                <p className="text-[11px] text-[#9AA8B6] leading-relaxed mt-1.5 pl-6.5">
+                  {editNoPrice
+                    ? '✓ El precio quedará fijado en $0 y se publicará sin ningún valor en la landing ($0 no se mostrará), invitando al cliente a consultar presupuesto.'
+                    : 'Si marcas esta opción, el precio se fijará en $0 y no se mostrará ningún importe en la web pública.'}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="editRequiresElevator"
+                    checked={editRequiresElevator}
+                    onChange={(e) => setEditRequiresElevator(e.target.checked)}
+                    className="rounded bg-[#1A1C20] border-white/20 text-[#00CCF2]"
+                  />
+                  <label htmlFor="editRequiresElevator" className="text-xs text-[#9AA8B6] cursor-pointer">
+                    Requiere elevador hidráulico
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="editActiveStatus"
+                    checked={editActive}
+                    onChange={(e) => setEditActive(e.target.checked)}
+                    className="rounded bg-[#1A1C20] border-white/20 text-[#28C98B]"
+                  />
+                  <label htmlFor="editActiveStatus" className="text-xs text-[#9AA8B6] cursor-pointer">
+                    Servicio Activo en Catálogo
+                  </label>
+                </div>
+              </div>
+
+              <div className="pt-4 flex items-center justify-end gap-3 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setEditingService(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#9AA8B6] hover:text-white cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#00CCF2] to-[#087E91] text-[#0D0D0D] font-bold text-xs shadow-lg hover:brightness-110 transition-all cursor-pointer"
+                >
+                  Guardar Cambios del Servicio
                 </button>
               </div>
             </form>
@@ -1643,7 +1989,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 >
                   {services.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name} ({formatARS(s.basePrice)})
+                      {s.name} {s.basePrice > 0 ? `(${formatARS(s.basePrice)})` : '(A cotizar / Sin precio)'}
                     </option>
                   ))}
                 </select>

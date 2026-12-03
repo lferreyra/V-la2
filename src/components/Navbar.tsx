@@ -108,6 +108,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                     key={item.id}
                     id={`nav-link-${item.id}`}
                     onClick={() => onNavigate(item.id)}
+                    title={item.label}
+                    aria-label={item.label}
                     className={`relative flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer ${
                       isActive
                         ? 'bg-gradient-to-r from-[#00CCF2] to-[#00B4D8] text-[#0D0D0D] font-bold shadow-[0_0_20px_rgba(0,204,242,0.35)]'
@@ -115,7 +117,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     }`}
                   >
                     <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#0D0D0D]' : 'text-[#9AA8B6]'}`} />
-                    <span>{item.label}</span>
+                    <span className={`whitespace-nowrap ${isActive ? 'inline' : 'hidden 2xl:inline'}`}>{item.label}</span>
                   </button>
                 );
               })}
@@ -305,7 +307,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 href={WHATSAPP_CONFIG.bookingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2.5 rounded-full bg-[#25D366]/20 text-[#25D366] border border-[#25D366]/40"
+                className="p-2 sm:p-2.5 rounded-full bg-[#25D366]/20 text-[#25D366] border border-[#25D366]/40"
                 title="Sacar turno por WhatsApp"
               >
                 <MessageCircle className="w-4 h-4 fill-current" />
@@ -316,7 +318,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 id="btn-mobile-admin-login"
                 type="button"
                 onClick={onOpenAdminLogin}
-                className={`p-2.5 rounded-full border ${
+                className={`p-2 sm:p-2.5 rounded-full border ${
                   currentUser.role === 'admin'
                     ? 'bg-[#F21616]/20 text-[#F21616] border-[#F21616]/40'
                     : 'bg-[#131416] text-[#F4F7F8] border-white/[0.1]'
@@ -330,7 +332,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 id="btn-mobile-theme"
                 type="button"
                 onClick={onToggleTheme}
-                className="p-2.5 rounded-full bg-[#131416] text-[#F4F7F8] border border-white/[0.1] hover:border-[#00CCF2]/40 transition-colors"
+                className="p-2 sm:p-2.5 rounded-full bg-[#131416] text-[#F4F7F8] border border-white/[0.1] hover:border-[#00CCF2]/40 transition-colors"
                 title={theme === 'light' ? 'Cambiar a Modo Oscuro' : 'Cambiar a Modo Claro'}
                 aria-label="Cambiar tema claro / oscuro"
               >
@@ -343,7 +345,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 id="btn-mobile-firebase"
                 onClick={onOpenFirebaseModal}
-                className="p-2.5 rounded-full bg-[#131416] text-[#00CCF2] border border-white/[0.1]"
+                className="p-2 sm:p-2.5 rounded-full bg-[#131416] text-[#00CCF2] border border-white/[0.1]"
                 aria-label="Firebase config"
               >
                 <ShieldCheck className="w-4 h-4" />
@@ -351,7 +353,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 id="btn-mobile-menu"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2.5 rounded-full bg-[#131416] text-[#F4F7F8] border border-white/[0.1] focus:outline-none"
+                className="p-2 sm:p-2.5 rounded-full bg-[#131416] text-[#F4F7F8] border border-white/[0.1] focus:outline-none"
                 aria-label="Menu"
               >
                 {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}

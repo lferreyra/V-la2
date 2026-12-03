@@ -288,3 +288,11 @@
   box-shadow: 0 4px 14px rgba(0, 204, 242, 0.2) !important;
 }
 
+
+/* Navbar: logo un poco mas chico en celular para que la barra no desborde a 390px */
+@media (max-width: 639px) {
+  #nav-brand-click svg {
+    width: 140px !important;
+    height: 38px !important;
+  }
+}

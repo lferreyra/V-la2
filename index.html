@@ -11,9 +11,65 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+      /* Pantalla de carga con el logo (estilo "Logo Preloader" de Framer). Una vez por sesion. */
+      #vla-carga{position:fixed;inset:0;z-index:2147483000;background:#0d0d0d;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .6s ease,visibility .6s ease}
+      #vla-carga.fuera{opacity:0;visibility:hidden;pointer-events:none}
+      #vla-carga svg{width:min(320px,72vw);height:auto;animation:vla-carga-in .8s cubic-bezier(.22,1,.36,1) both;will-change:opacity,filter,transform}
+      @keyframes vla-carga-in{from{opacity:0;filter:blur(14px);transform:translateY(16px)}to{opacity:1;filter:blur(0);transform:none}}
+      @media (prefers-reduced-motion:reduce){#vla-carga{display:none}}
+    </style>
   </head>
   <body class="bg-[#0D0D0D] text-[#F4F7F8] font-sans antialiased selection:bg-[#00CCF2]/30 selection:text-[#00CCF2]">
+    <div id="vla-carga" aria-hidden="true">
+      <svg viewBox="0 0 340 96" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="V-LA TALLER MECÁNICO">
+        <defs>
+          <linearGradient id="ld-cyan" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0099B8"/><stop offset="40%" stop-color="#00CCF2"/><stop offset="100%" stop-color="#00E5FF"/></linearGradient>
+          <linearGradient id="ld-hyphen" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00CCF2"/><stop offset="50%" stop-color="#0080A8"/><stop offset="80%" stop-color="#D94B14"/><stop offset="100%" stop-color="#F27D16"/></linearGradient>
+          <linearGradient id="ld-la" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#F21616"/><stop offset="30%" stop-color="#F25116"/><stop offset="70%" stop-color="#F27D16"/><stop offset="100%" stop-color="#FFA028"/></linearGradient>
+          <linearGradient id="ld-sub" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00CCF2"/><stop offset="35%" stop-color="#00CCF2"/><stop offset="65%" stop-color="#F27D16"/><stop offset="100%" stop-color="#F21616"/></linearGradient>
+          <filter id="ld-glow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#00CCF2" flood-opacity="0.3"/></filter>
+        </defs>
+        <g fill="url(#ld-cyan)">
+          <path d="M12 24 H62 L67 30 H14 Z" opacity="0.95"/>
+          <path d="M18 33 H74 L79 39 H20 Z" opacity="0.9"/>
+          <path d="M26 42 H85 L90 48 H29 Z" opacity="0.85"/>
+          <path d="M38 51 H97 L102 57 H41 Z" opacity="0.8"/>
+          <path d="M48 60 H109 L114 66 H51 Z" opacity="0.75"/>
+        </g>
+        <path d="M66 22 L98 68 H118 L142 22 H120 L108 51 L86 22 H66 Z" fill="url(#ld-cyan)" filter="url(#ld-glow)"/>
+        <rect x="138" y="42" width="44" height="12" rx="2" transform="skewX(-15)" fill="url(#ld-hyphen)"/>
+        <g fill="url(#ld-la)">
+          <path d="M188 22 H208 L200 52 C199 56 201 58 206 58 H240 L237 68 H194 C184 68 180 62 182 52 L188 22 Z"/>
+          <path d="M236 68 L264 22 H288 L304 68 H282 L278 54 H254 L250 68 H236 Z M260 44 H275 L270 28 Z"/>
+        </g>
+        <text x="170" y="85" text-anchor="middle" fill="url(#ld-sub)" style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-weight:800;font-size:14px;letter-spacing:.22em;text-transform:uppercase">TALLER MECÁNICO</text>
+        <line x1="90" y1="90" x2="250" y2="90" stroke="url(#ld-sub)" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <script>
+      (function () {
+        var el = document.getElementById('vla-carga');
+        if (!el) return;
+        var quitar = function () { if (el && el.parentNode) el.parentNode.removeChild(el); };
+        var saltar = false;
+        try { saltar = !!sessionStorage.getItem('vla_carga'); } catch (e) {}
+        try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) saltar = true; } catch (e) {}
+        if (saltar) { quitar(); return; }
+        try { sessionStorage.setItem('vla_carga', '1'); } catch (e) {}
+        var inicio = Date.now(), hecho = false;
+        var ocultar = function () {
+          if (hecho) return;
+          hecho = true;
+          el.className = 'fuera';
+          setTimeout(quitar, 700);
+        };
+        var alCargar = function () { setTimeout(ocultar, Math.max(0, 1600 - (Date.now() - inicio))); };
+        if (document.readyState === 'complete') alCargar(); else window.addEventListener('load', alCargar);
+        setTimeout(ocultar, 2800); /* tope: a los ~3,5 s ya no queda nada */
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

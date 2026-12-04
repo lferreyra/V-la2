@@ -29,6 +29,11 @@ import { WHATSAPP_CONFIG } from '../utils/whatsapp';
 import type { ServiceCategory } from '../types';
 import './PublicLandingView.css';
 
+// Página de citas de Google Calendar del taller (opción A, Lucas 2026-12-03)
+const TURNOS_URL = 'https://calendar.app.google/AGFvvx8Ua8VYvijN7';
+const TURNOS_EMBED =
+  'https://calendar.google.com/calendar/appointments/schedules/AcZssZ0-EPZmiN-rDejp51Ku3NZUiP1spmsBjqpB55EKJKwimwR2bndI5qgOo4siV4nwy8LxsHRBJF9A?gv=true';
+
 interface PublicLandingViewProps {
   onEnterApp: () => void;
 }
@@ -139,15 +144,20 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
           <p className="a-sub">
             Service, frenos, diagnóstico y revisiones de todas las marcas. Presupuesto antes de tocar nada.
           </p>
-          <a
-            id="btn-landing-whatsapp-cta"
-            className="a-btn or"
-            href={WHATSAPP_CONFIG.bookingUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Sacar turno por WhatsApp <ArrowRight />
-          </a>
+          <div className="a-ctas">
+            <a id="btn-landing-turno-online" className="a-btn or" href="#turnos">
+              Sacar turno online <ArrowRight />
+            </a>
+            <a
+              id="btn-landing-whatsapp-cta"
+              className="a-btn ol"
+              href={WHATSAPP_CONFIG.bookingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle /> WhatsApp
+            </a>
+          </div>
           <div className="a-trust">
             <div>
               <span className="a-ic"><ShieldCheck /></span>
@@ -155,7 +165,7 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
             </div>
             <div>
               <span className="a-ic"><CalendarDays /></span>
-              <span>Turno<br />por WhatsApp</span>
+              <span>Turno<br />online</span>
             </div>
             <div>
               <span className="a-ic"><History /></span>
@@ -227,6 +237,32 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
               ))}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* ---------- TURNOS ONLINE (Google Calendar) ---------- */}
+      <section className="a-tu" id="turnos">
+        <div className="a-wrap a-tug">
+          <div>
+            <div className="a-eye c">Turnos online</div>
+            <h2 className="a-h2">
+              Elegí día
+              <br />
+              <span className="a-grad">y horario</span>
+            </h2>
+            <p className="a-lead">Reservá tu turno en un minuto. Ves solo los horarios libres del taller y queda agendado en el momento.</p>
+            <ul className="a-tul">
+              <li><CalendarDays /> Horarios reales del taller</li>
+              <li><Wrench /> Contanos qué necesita tu auto al reservar</li>
+              <li><MessageCircle /> ¿Dudas? Escribinos por WhatsApp</li>
+            </ul>
+            <a className="a-btn ol a-tufull" href={TURNOS_URL} target="_blank" rel="noopener noreferrer">
+              Abrir en pantalla completa <ExternalLink />
+            </a>
+          </div>
+          <div className="a-tucal">
+            <iframe src={TURNOS_EMBED} title="Reservar turno en V-LA Taller Mecánico" loading="lazy" />
+          </div>
         </div>
       </section>
 

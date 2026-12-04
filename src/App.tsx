@@ -271,11 +271,11 @@ export default function App() {
           rel="noopener"
           id="credito-diop"
           className="mt-4 inline-flex items-center gap-2 text-[11px] text-[#9AA8B6] hover:text-[#F4F7F8] transition-colors"
-          aria-label="Desarrollado por diop studio"
+          aria-label="Desarrollado por diop"
         >
           <span>Desarrollado por</span>
           <svg viewBox="53 58 383 123" width="40" height="13" aria-hidden="true"><path fill="currentColor" fillRule="evenodd" d="M109,58 H265 A56,56 0 0 1 321,114 V124 A56,56 0 0 1 265,180 H109 A56,56 0 0 1 53,124 V114 A56,56 0 0 1 109,58 Z M111,86 H263 A31,31 0 0 1 294,117 V120 A31,31 0 0 1 263,151 H111 A31,31 0 0 1 80,120 V117 A31,31 0 0 1 111,86 Z M315,59 H328 A60.5,60.5 0 0 1 328,180 H315 Z M315,86.5 H328 A33,33 0 0 1 328,152.5 H315 Z M389,60.5 A62,62 0 0 1 389,178.5 V150 A35,35 0 0 0 389,89 Z" /></svg>
-          <b style={{ fontFamily: "Montserrat, system-ui, sans-serif", fontWeight: 900, fontSize: 15, letterSpacing: "-.03em", lineHeight: 1 }}>diop studio</b>
+          <b style={{ fontFamily: "Montserrat, system-ui, sans-serif", fontWeight: 900, fontSize: 15, letterSpacing: "-.03em", lineHeight: 1 }}>diop</b>
         </a>
       </footer>
     </div>

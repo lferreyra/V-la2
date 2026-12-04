@@ -127,7 +127,7 @@ const SERVICIOS_RESPALDO: ServicioLanding[] = [
   { id: 'fb-3', category: 'electronica', name: 'Diagnóstico por escáner', description: 'Lectura y borrado de fallas por OBD y reseteo del aviso de service.', basePrice: 65000, estimatedDurationMinutes: 45 },
   { id: 'fb-4', category: 'climatizacion', name: 'Aire acondicionado', description: 'Carga de gas R1234yf y prueba de pérdidas', basePrice: 95000, estimatedDurationMinutes: 50 },
   { id: 'fb-5', category: 'suspension', name: 'Alineación 3D', description: 'Medición láser y ajuste en ambos ejes', basePrice: 75000, estimatedDurationMinutes: 60 },
-  { id: 'fb-6', category: 'itv', name: 'Revisión pre-VTV', description: 'Gases, frenos, tren delantero y luces', basePrice: 55000, estimatedDurationMinutes: 45 },
+  { id: 'fb-6', category: 'itv', name: 'Revisión pre-ITV', description: 'Gases, frenos, tren delantero y luces', basePrice: 55000, estimatedDurationMinutes: 45 },
 ];
 
 

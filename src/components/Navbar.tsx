@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { BrandWordmark } from './BrandWordmark';
+import { TURNOS_URL } from './PublicLandingView';
 import {
   Compass,
   FileSearch,
@@ -77,6 +78,58 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'admin', label: 'Panel Admin', icon: ShieldCheck },
     { id: 'landing', label: 'Web Pública', icon: ExternalLink },
   ] as const;
+
+  // Menú simple para la web pública (Lucas 2026-12-03): sin herramientas internas
+  if (currentView === 'landing') {
+    const links = [
+      { href: '#servicios-catalogo', label: 'Servicios' },
+      { href: '#turnos', label: 'Turnos' },
+      { href: '#historial-publico', label: 'Historial' },
+      { href: '#workshop-location-section', label: 'Cómo llegar' },
+    ];
+    return (
+      <header
+        className="sticky top-0 z-40 w-full bg-[#0D0D0D]/85 backdrop-blur-2xl border-b border-white/[0.08]"
+        id="main-header"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16 sm:h-20 gap-4">
+            <a href="#public-landing-page" className="shrink-0" id="nav-brand-click" aria-label="V-LA Taller Mecánico, inicio">
+              <BrandWordmark compact={false} />
+            </a>
+            <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-[#CFD6DC]" id="public-navigation">
+              {links.map((l) => (
+                <a key={l.href} href={l.href} className="hover:text-white transition-colors">
+                  {l.label}
+                </a>
+              ))}
+            </nav>
+            <div className="flex items-center gap-2">
+              <a
+                href={TURNOS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                id="nav-sacar-turno"
+                className="px-4 sm:px-5 py-2.5 rounded-full bg-gradient-to-r from-[#F27D16] to-[#F25116] text-white text-xs sm:text-sm font-bold uppercase tracking-wide shadow-[0_8px_24px_rgba(242,81,22,0.35)] hover:brightness-110 transition"
+              >
+                Sacar turno
+              </a>
+              <button
+                type="button"
+                onClick={onOpenAdminLogin}
+                id="nav-admin-login"
+                title="Ingreso del taller"
+                aria-label="Ingreso del taller"
+                className="p-2.5 rounded-full bg-[#131416] text-[#9AA8B6] border border-white/[0.1] hover:text-white hover:border-[#00CCF2]/40 transition-colors"
+              >
+                <KeyRound className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <>
@@ -266,27 +319,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
               </button>
 
-              {/* Theme Selector (Modo Claro / Modo Oscuro) */}
-              <button
-                id="btn-toggle-theme"
-                type="button"
-                onClick={onToggleTheme}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#131416]/90 backdrop-blur-xl border border-white/[0.08] text-xs font-semibold text-[#F4F7F8] hover:border-[#00CCF2]/50 hover:bg-[#1A1C20] transition-all cursor-pointer shadow-sm group"
-                title={theme === 'light' ? 'Cambiar a Modo Oscuro' : 'Cambiar a Modo Claro'}
-                aria-label="Cambiar tema claro / oscuro"
-              >
-                {theme === 'light' ? (
-                  <>
-                    <Moon className="w-3.5 h-3.5 text-[#00CCF2] group-hover:-rotate-12 transition-transform" />
-                    <span className="hidden xl:inline font-medium">Modo Oscuro</span>
-                  </>
-                ) : (
-                  <>
-                    <Sun className="w-3.5 h-3.5 text-[#F27D16] group-hover:rotate-45 transition-transform" />
-                    <span className="hidden xl:inline font-medium">Modo Claro</span>
-                  </>
-                )}
-              </button>
+              
 
               {/* Firebase & Security Status Button */}
               <button
@@ -328,20 +361,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <KeyRound className="w-4 h-4" />
               </button>
 
-              <button
-                id="btn-mobile-theme"
-                type="button"
-                onClick={onToggleTheme}
-                className="p-2 sm:p-2.5 rounded-full bg-[#131416] text-[#F4F7F8] border border-white/[0.1] hover:border-[#00CCF2]/40 transition-colors"
-                title={theme === 'light' ? 'Cambiar a Modo Oscuro' : 'Cambiar a Modo Claro'}
-                aria-label="Cambiar tema claro / oscuro"
-              >
-                {theme === 'light' ? (
-                  <Moon className="w-4 h-4 text-[#00CCF2]" />
-                ) : (
-                  <Sun className="w-4 h-4 text-[#F27D16]" />
-                )}
-              </button>
+              
               <button
                 id="btn-mobile-firebase"
                 onClick={onOpenFirebaseModal}
@@ -465,42 +485,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
               </div>
 
-              {/* Mobile Theme Toggle Section */}
-              <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between">
-                <span className="text-[#9AA8B6]">Tema Visual:</span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    id="btn-mobile-set-light"
-                    onClick={() => {
-                      if (theme !== 'light' && onToggleTheme) onToggleTheme();
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all ${
-                      theme === 'light'
-                        ? 'bg-[#00CCF2] text-[#0D0D0D] font-bold shadow-sm'
-                        : 'bg-[#1A1C20] text-[#9AA8B6] border border-white/[0.05]'
-                    }`}
-                  >
-                    <Sun className="w-3.5 h-3.5" />
-                    <span>Claro</span>
-                  </button>
-                  <button
-                    type="button"
-                    id="btn-mobile-set-dark"
-                    onClick={() => {
-                      if (theme !== 'dark' && onToggleTheme) onToggleTheme();
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all ${
-                      theme === 'dark'
-                        ? 'bg-[#00CCF2] text-[#0D0D0D] font-bold shadow-sm'
-                        : 'bg-[#1A1C20] text-[#9AA8B6] border border-white/[0.05]'
-                    }`}
-                  >
-                    <Moon className="w-3.5 h-3.5" />
-                    <span>Oscuro</span>
-                  </button>
-                </div>
-              </div>
+              
             </div>
           </div>
         )}

@@ -24,15 +24,8 @@ export default function App() {
   >('landing');
 
   // Theme mode: 'dark' | 'light'
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('vla_theme_mode');
-      if (saved === 'light' || saved === 'dark') {
-        return saved;
-      }
-    }
-    return 'dark';
-  });
+  // Modo claro retirado (Lucas 2026-12-03): siempre oscuro
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
   useEffect(() => {
     const root = document.documentElement;

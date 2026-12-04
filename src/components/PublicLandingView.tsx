@@ -30,7 +30,7 @@ import type { ServiceCategory } from '../types';
 import './PublicLandingView.css';
 
 // Página de citas de Google Calendar del taller (opción A, Lucas 2026-12-03)
-const TURNOS_URL = 'https://calendar.app.google/AGFvvx8Ua8VYvijN7';
+export const TURNOS_URL = 'https://calendar.app.google/AGFvvx8Ua8VYvijN7';
 
 interface PublicLandingViewProps {
   onEnterApp: () => void;

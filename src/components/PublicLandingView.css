@@ -279,3 +279,20 @@
   .vla-a .a-tucal iframe { height: 1180px; }
 }
 @media (max-width: 700px) { .vla-a .a-ctas .a-btn { width: 100%; justify-content: center; } }
+
+.vla-a .a-tucard { display: block; background: linear-gradient(160deg,#16181b,#0f1113); border: 1px solid rgba(255,255,255,.08); border-radius: 28px; padding: 34px; box-shadow: 0 30px 80px rgba(0,0,0,.45); color: #f4f7f8; text-decoration: none; transition: transform .25s, border-color .25s; min-width: 0; }
+.vla-a .a-tucard:hover { transform: translateY(-3px); border-color: rgba(242,125,22,.45); }
+.vla-a .a-tuhd b { display: block; font-size: 24px; font-weight: 800; margin-top: 12px; }
+.vla-a .a-tudias { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 28px; }
+.vla-a .a-tudias span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); font-size: 22px; font-weight: 800; }
+.vla-a .a-tudias small { font-size: 11px; font-weight: 600; color: #9aa8b6; text-transform: uppercase; letter-spacing: 1px; }
+.vla-a .a-tudias .on { background: linear-gradient(160deg,#f27d16,#f25116); border-color: transparent; }
+.vla-a .a-tudias .on small { color: #fff; }
+.vla-a .a-tuhs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px; }
+.vla-a .a-tuhs span { text-align: center; padding: 12px 0; border-radius: 999px; border: 1px solid rgba(0,204,242,.35); color: var(--a-cyan); font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+.vla-a .a-tuhs .on { background: var(--a-cyan); color: #0d0d0d; border-color: transparent; font-weight: 700; }
+.vla-a .a-tuhs .off { opacity: .3; text-decoration: line-through; }
+.vla-a .a-tupie { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.08); font-size: 14px; color: #9aa8b6; }
+.vla-a .a-tugo { display: inline-flex; align-items: center; gap: 8px; color: #f27d16; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.vla-a .a-tugo svg { width: 16px; height: 16px; }
+@media (max-width: 700px) { .vla-a .a-tucard { padding: 24px; } .vla-a .a-tudias, .vla-a .a-tuhs { gap: 6px; } .vla-a .a-tudias span { font-size: 18px; } .vla-a .a-tuhs span { font-size: 11px; padding: 10px 0; } }

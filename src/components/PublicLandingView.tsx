@@ -31,8 +31,6 @@ import './PublicLandingView.css';
 
 // Página de citas de Google Calendar del taller (opción A, Lucas 2026-12-03)
 const TURNOS_URL = 'https://calendar.app.google/AGFvvx8Ua8VYvijN7';
-const TURNOS_EMBED =
-  'https://calendar.google.com/calendar/appointments/schedules/AcZssZ0-EPZmiN-rDejp51Ku3NZUiP1spmsBjqpB55EKJKwimwR2bndI5qgOo4siV4nwy8LxsHRBJF9A?gv=true';
 
 interface PublicLandingViewProps {
   onEnterApp: () => void;
@@ -145,7 +143,7 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
             Service, frenos, diagnóstico y revisiones de todas las marcas. Presupuesto antes de tocar nada.
           </p>
           <div className="a-ctas">
-            <a id="btn-landing-turno-online" className="a-btn or" href="#turnos">
+            <a id="btn-landing-turno-online" className="a-btn or" href={TURNOS_URL} target="_blank" rel="noopener noreferrer">
               Sacar turno online <ArrowRight />
             </a>
             <a
@@ -256,13 +254,30 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
               <li><Wrench /> Contanos qué necesita tu auto al reservar</li>
               <li><MessageCircle /> ¿Dudas? Escribinos por WhatsApp</li>
             </ul>
-            <a className="a-btn ol a-tufull" href={TURNOS_URL} target="_blank" rel="noopener noreferrer">
-              Abrir en pantalla completa <ExternalLink />
+            <a className="a-btn or" href={TURNOS_URL} target="_blank" rel="noopener noreferrer">
+              Elegir día y horario <ArrowRight />
             </a>
           </div>
-          <div className="a-tucal">
-            <iframe src={TURNOS_EMBED} title="Reservar turno en V-LA Taller Mecánico" loading="lazy" />
-          </div>
+          <a className="a-tucard" href={TURNOS_URL} target="_blank" rel="noopener noreferrer" aria-label="Abrir la agenda de turnos">
+            <div className="a-tuhd">
+              <span className="a-eye c">Agenda V-LA</span>
+              <b>Turno de taller · 60 min</b>
+            </div>
+            <div className="a-tudias">
+              {['Lun', 'Mar', 'Mié', 'Jue', 'Vie'].map((d, i) => (
+                <span key={d} className={i === 2 ? 'on' : ''}><small>{d}</small>{9 + i}</span>
+              ))}
+            </div>
+            <div className="a-tuhs">
+              {['09:00', '10:00', '11:00', '12:00', '13:00'].map((h, i) => (
+                <span key={h} className={i === 1 ? 'on' : i === 3 ? 'off' : ''}>{h}</span>
+              ))}
+            </div>
+            <div className="a-tupie">
+              <span>Horarios reales del taller</span>
+              <span className="a-tugo">Reservar <ExternalLink /></span>
+            </div>
+          </a>
         </div>
       </section>
 

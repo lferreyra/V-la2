@@ -29,6 +29,8 @@ export interface Client {
   fullName: string;
   phoneWhatsApp: string;
   email?: string;
+  /** DNI del titular (solo dígitos). Lo carga y corrige solo el admin; junto con la patente habilita la consulta pública. */
+  dni?: string;
   createdAt: string;
   updatedAt: string;
 }

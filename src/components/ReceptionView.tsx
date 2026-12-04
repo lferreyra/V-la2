@@ -21,6 +21,9 @@ import {
   ShieldCheck,
   Lock,
   User,
+  PencilLine,
+  Save,
+  X,
 } from 'lucide-react';
 import {
   formatDisplayPlate,
@@ -58,6 +61,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
     fullName: '',
     phoneWhatsApp: '',
     email: '',
+    dni: '',
     licensePlate: '',
     brand: '',
     model: '',
@@ -71,6 +75,12 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Corrección de patente / DNI (solo admin)
+  const [editandoIdentidad, setEditandoIdentidad] = useState(false);
+  const [patenteEdit, setPatenteEdit] = useState('');
+  const [dniEdit, setDniEdit] = useState('');
+  const [errorIdentidad, setErrorIdentidad] = useState<string | null>(null);
+
   // Quick suggestions from active workshop
   const availableVehicles = storageRepository.getVehicles();
 
@@ -83,6 +93,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
       setSearchResult(null);
       setShowRegisterForm(false);
       setErrorMessage(null);
+      setEditandoIdentidad(false);
     }
   };
 
@@ -135,6 +146,10 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
     if (!formData.licensePlate.trim()) {
       errs.licensePlate = 'La matrícula es obligatoria.';
     }
+    const dniLimpio = formData.dni.replace(/\D/g, '');
+    if (dniLimpio && (dniLimpio.length < 6 || dniLimpio.length > 9)) {
+      errs.dni = 'El DNI debe tener entre 6 y 9 dígitos (sin puntos).';
+    }
     if (!formData.brand.trim()) {
       errs.brand = 'Indique la marca del vehículo (ej. Toyota, Volkswagen).';
     }
@@ -166,6 +181,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
         fullName: formData.fullName,
         phoneWhatsApp: formData.phoneWhatsApp,
         email: formData.email,
+        dni: formData.dni,
         licensePlate: formData.licensePlate,
         brand: formData.brand,
         model: formData.model,
@@ -185,6 +201,30 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
       setShowRegisterForm(false);
     } catch (err: any) {
       setErrorMessage(err.message || 'Error al registrar el cliente y vehículo.');
+    }
+  };
+
+  const abrirEdicionIdentidad = () => {
+    if (!searchResult) return;
+    setPatenteEdit(searchResult.vehicle.licensePlate);
+    setDniEdit(searchResult.client.dni || '');
+    setErrorIdentidad(null);
+    setEditandoIdentidad(true);
+  };
+
+  const guardarIdentidad = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchResult || !isAdmin) return;
+    setErrorIdentidad(null);
+    try {
+      const vehicle = storageRepository.updateVehiclePlate(searchResult.vehicle.id, patenteEdit);
+      const client = storageRepository.updateClientDni(searchResult.client.id, dniEdit);
+      setSearchResult({ ...searchResult, vehicle: { ...vehicle }, client: { ...client } });
+      setPlateInput(vehicle.licensePlate);
+      setEditandoIdentidad(false);
+      setSaveSuccessMessage('Patente y DNI actualizados. La consulta pública del historial se republicó con los datos nuevos.');
+    } catch (err: any) {
+      setErrorIdentidad(err.message || 'No se pudo guardar la corrección.');
     }
   };
 
@@ -389,6 +429,9 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                   <Phone className="w-3 h-3" />
                   <span>{searchResult.client.phoneWhatsApp}</span>
                 </div>
+                <p className="text-[11px] font-mono text-[#9AA8B6]">
+                  DNI: {searchResult.client.dni || <span className="text-[#F5A623]">sin cargar</span>}
+                </p>
               </div>
             ) : (
               <div className="p-4 rounded-2xl bg-[#0D0D0D]/60 border border-white/10 space-y-1">
@@ -447,6 +490,70 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
               <p className="text-[11px] text-[#9AA8B6]">Mantenimiento digital</p>
             </div>
           </div>
+
+          {/* Corrección de patente / DNI: solo admin (decisión del dueño) */}
+          {isAdmin && (
+            <div id="panel-corregir-identidad" className="p-5 rounded-2xl bg-[#0D0D0D]/60 border border-[#F27D16]/30 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-xs text-[#9AA8B6] leading-relaxed">
+                  <span className="font-bold text-[#F4F7F8] block">Consulta pública del historial</span>
+                  {searchResult.client.dni
+                    ? 'El cliente puede ver el historial de este auto en la web con su patente y su DNI.'
+                    : 'Cargá el DNI del titular para que pueda consultar el historial en la web con patente + DNI.'}
+                </div>
+                {!editandoIdentidad && (
+                  <button
+                    id="btn-corregir-patente-dni"
+                    type="button"
+                    onClick={abrirEdicionIdentidad}
+                    className="shrink-0 px-4 py-2.5 rounded-xl bg-[#F27D16]/15 border border-[#F27D16]/40 text-[#F27D16] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <PencilLine className="w-4 h-4" /> Corregir patente / DNI
+                  </button>
+                )}
+              </div>
+              {editandoIdentidad && (
+                <form onSubmit={guardarIdentidad} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto_auto] gap-3 items-end">
+                  <label className="text-xs font-semibold text-[#F4F7F8] space-y-1.5">
+                    <span className="block">Patente</span>
+                    <input
+                      id="input-corregir-patente"
+                      type="text"
+                      value={patenteEdit}
+                      onChange={(e) => setPatenteEdit(normalizeLicensePlate(e.target.value))}
+                      className="w-full bg-[#0D0D0D] border border-white/15 focus:border-[#00CCF2] rounded-xl px-4 py-2.5 text-sm font-mono font-black text-[#00CCF2] uppercase outline-none"
+                    />
+                  </label>
+                  <label className="text-xs font-semibold text-[#F4F7F8] space-y-1.5">
+                    <span className="block">DNI del titular</span>
+                    <input
+                      id="input-corregir-dni"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="Solo números"
+                      value={dniEdit}
+                      onChange={(e) => setDniEdit(e.target.value.replace(/\D/g, ''))}
+                      className="w-full bg-[#0D0D0D] border border-white/15 focus:border-[#00CCF2] rounded-xl px-4 py-2.5 text-sm font-mono text-[#F4F7F8] outline-none"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="px-4 py-2.5 rounded-xl bg-[#00CCF2] text-[#0D0D0D] text-xs font-black flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Save className="w-4 h-4" /> Guardar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditandoIdentidad(false)}
+                    className="px-4 py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-[#9AA8B6] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" /> Cancelar
+                  </button>
+                  {errorIdentidad && <p className="sm:col-span-4 text-[11px] text-[#FF5A4F]">{errorIdentidad}</p>}
+                </form>
+              )}
+            </div>
+          )}
 
           {/* Confirmation Guard Action Bar */}
           <div className="p-5 rounded-2xl bg-[#131416]/90 border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -516,7 +623,7 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                 <span>1. Información del Propietario</span>
               </h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#F4F7F8] mb-1.5">
                     Nombre Completo <span className="text-[#FF5A4F]">*</span>
@@ -565,6 +672,22 @@ export const ReceptionView: React.FC<ReceptionViewProps> = ({
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="w-full bg-[#0D0D0D] border border-white/15 focus:border-[#00CCF2] rounded-xl px-4 py-3 text-sm text-[#F4F7F8] placeholder-[#9AA8B6]/40 outline-none transition-all"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#9AA8B6] mb-1.5">
+                    DNI del titular (para consultar el historial en la web)
+                  </label>
+                  <input
+                    id="input-client-dni"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Solo números, ej. 30123456"
+                    value={formData.dni}
+                    onChange={(e) => setFormData({ ...formData, dni: e.target.value.replace(/\D/g, '') })}
+                    className="w-full bg-[#0D0D0D] border border-white/15 focus:border-[#00CCF2] rounded-xl px-4 py-3 text-sm font-mono text-[#F4F7F8] placeholder-[#9AA8B6]/40 outline-none transition-all"
+                  />
+                  {formErrors.dni && <p className="text-[11px] text-[#FF5A4F] mt-1">{formErrors.dni}</p>}
                 </div>
               </div>
             </div>

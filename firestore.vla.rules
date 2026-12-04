@@ -14,6 +14,16 @@ service cloud.firestore {
         allow read: if true;
         allow write: if esAdmin();
       }
+      // Consulta pública del historial por patente + DNI (landing).
+      // El id es SHA-256(patente|DNI): se puede leer un doc solo si se conoce
+      // el id exacto (get); listar la colección está negado para el público.
+      // Nota: las reglas se combinan con OR; la regla genérica de abajo solo
+      // habilita a esAdmin(), así que no le da list al público.
+      match /consultas/{hash} {
+        allow get: if true;
+        allow list: if false;
+        allow write: if esAdmin();
+      }
       match /{coleccion}/{docId} {
         allow read, write: if esAdmin();
       }

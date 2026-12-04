@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Database, UploadCloud, Loader2, CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { Database, UploadCloud, Loader2, CheckCircle2, AlertCircle, X, RefreshCw } from 'lucide-react';
 import { storageRepository } from '../services/storageRepository';
 
 /**
@@ -7,18 +7,18 @@ import { storageRepository } from '../services/storageRepository';
  *  - "Cargar datos iniciales": sube el taller y el catálogo por defecto si Firestore está vacío.
  *  - "Importar datos de este navegador": migra (una vez) lo que la versión anterior
  *    guardaba en localStorage, sin los datos de ejemplo. Pide confirmación dentro de la UI.
+ *  - "Regenerar consultas públicas": reescribe el historial público (sin datos personales)
+ *    que la landing consulta por patente + DNI, y borra los que ya no corresponden.
  * Se re-renderiza con App (que escucha al repositorio), así que lee el estado en cada render.
  */
 export const DatosDelSistema: React.FC = () => {
-  const [trabajando, setTrabajando] = useState<'semilla' | 'importar' | null>(null);
+  const [trabajando, setTrabajando] = useState<'semilla' | 'importar' | 'consultas' | null>(null);
   const [confirmarImportacion, setConfirmarImportacion] = useState(false);
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
 
   const publico = storageRepository.getEstadoDatosPublicos();
   const heredados = storageRepository.getDatosLocalesHeredados();
   const faltaSemilla = publico.cargado && (!publico.tallerExiste || publico.cantidadServicios === 0);
-
-  if (!faltaSemilla && !heredados && !mensaje) return null;
 
   const cargarIniciales = async () => {
     setTrabajando('semilla');
@@ -48,6 +48,33 @@ export const DatosDelSistema: React.FC = () => {
     } catch (err) {
       console.error(err);
       setMensaje({ ok: false, texto: 'La importación falló a mitad de camino. Podés reintentar: no duplica registros.' });
+    } finally {
+      setTrabajando(null);
+    }
+  };
+
+  const regenerarConsultas = async () => {
+    setTrabajando('consultas');
+    setMensaje(null);
+    try {
+      const r = await storageRepository.regenerarConsultasPublicas();
+      setMensaje({
+        ok: true,
+        texto:
+          `Consultas públicas al día: ${r.publicadas} publicadas` +
+          (r.borradas ? `, ${r.borradas} viejas borradas` : '') +
+          (r.sinDni ? `. ${r.sinDni} ${r.sinDni === 1 ? 'auto no tiene' : 'autos no tienen'} DNI del titular cargado y no se pueden consultar.` : '.'),
+      });
+    } catch (err: unknown) {
+      console.error(err);
+      const code = (err as { code?: string })?.code;
+      setMensaje({
+        ok: false,
+        texto:
+          code === 'permission-denied'
+            ? 'Firestore rechazó la escritura: hay que publicar las reglas nuevas (colección consultas).'
+            : 'No se pudieron regenerar las consultas públicas. Revisá la conexión y probá de nuevo.',
+      });
     } finally {
       setTrabajando(null);
     }
@@ -162,6 +189,23 @@ export const DatosDelSistema: React.FC = () => {
           )}
         </div>
       )}
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+        <p className="text-xs text-[#CFD6DC] leading-relaxed">
+          Historial público por patente + DNI: se actualiza solo cada vez que guardás una orden, un recordatorio o
+          corregís una patente o un DNI. Usá este botón si cambiaste datos desde otro lado o para ponerlo todo al día.
+        </p>
+        <button
+          id="btn-regenerar-consultas"
+          type="button"
+          disabled={trabajando !== null}
+          onClick={regenerarConsultas}
+          className="shrink-0 px-4 py-2.5 rounded-xl bg-white/[0.06] border border-[#00CCF2]/40 text-[#00CCF2] font-bold text-xs flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+        >
+          {trabajando === 'consultas' ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+          Regenerar consultas públicas
+        </button>
+      </div>
 
       {mensaje && (
         <div

@@ -40,6 +40,13 @@ import {
   ModelStat,
   ShopAnalyticsData,
 } from '../types';
+import {
+  construirConsulta,
+  hashConsulta,
+  normalizarDni,
+  normalizarPatenteConsulta,
+  type ConsultaPublica,
+} from '../utils/consultaPublica';
 export function normalizeLicensePlate(input: string): string {
   if (!input) return '';
   // Convert to uppercase, remove extra spaces, hyphens, and any non-alphanumeric characters
@@ -226,6 +233,9 @@ export const DEFAULT_WEEKLY_SCHEDULE: WeeklyScheduleConfig = {
  *   talleres/{id}/horarios/{id}        solo admin (configuración semanal)
  *   talleres/{id}/turnos/{id}          solo admin
  *   talleres/{id}/config/googleCalendar solo admin
+ *   talleres/{id}/consultas/{hash}     público solo por id exacto (get), sin list;
+ *                                      historial sin datos personales para la
+ *                                      consulta por patente + DNI de la landing
  *
  * El repositorio mantiene una copia en memoria (onSnapshot) para que la API
  * siga siendo síncrona, y escribe en Firestore en cada cambio (write-through).
@@ -242,6 +252,7 @@ export const COLECCIONES = {
   horarios: 'horarios',
   turnos: 'turnos',
   config: 'config',
+  consultas: 'consultas',
 } as const;
 
 type ColeccionPrivada = 'clientes' | 'vehiculos' | 'ordenes' | 'recordatorios' | 'horarios' | 'turnos';
@@ -333,6 +344,8 @@ class StorageRepository {
   private oyentes = new Set<() => void>();
   private oyentesAviso = new Set<(mensaje: string) => void>();
   private version = 0;
+  /** Cola de escrituras de consultas públicas (en orden, para no pisar un borrado con una escritura vieja). */
+  private colaConsultas: Promise<void> = Promise.resolve();
 
   constructor() {
     this.cargarCachePublico();
@@ -906,6 +919,7 @@ class StorageRepository {
     fullName: string;
     phoneWhatsApp: string;
     email?: string;
+    dni?: string;
     licensePlate: string;
     brand: string;
     model: string;
@@ -914,10 +928,10 @@ class StorageRepository {
     currentMileage: number;
     vin?: string;
   }): { client: Client; vehicle: Vehicle } {
+    this.exigirAdmin();
     const currentUser = this.getCurrentUser();
     // Role check: Only admin and advisor can register clients and vehicles
     if (currentUser.role === 'technician') {
-    this.exigirAdmin();
       throw new Error(
         'Permiso denegado: El rol de técnico no tiene autorización para registrar nuevos clientes y vehículos. Solicite a un Asesor o Administrador.',
       );
@@ -950,6 +964,7 @@ class StorageRepository {
       fullName: params.fullName.trim(),
       phoneWhatsApp: params.phoneWhatsApp.trim(),
       email: params.email?.trim() || undefined,
+      dni: normalizarDni(params.dni || '') || undefined,
       createdAt: timestamp,
       updatedAt: timestamp,
     };
@@ -974,6 +989,7 @@ class StorageRepository {
     this.vehicles.push(newVehicle);
     this.guardarDoc(COLECCIONES.clientes, newClient, 'el cliente');
     this.guardarDoc(COLECCIONES.vehiculos, newVehicle, 'el vehículo');
+    this.actualizarConsultas([newVehicle.id]);
     this.notificar();
 
     return { client: newClient, vehicle: newVehicle };
@@ -1037,6 +1053,7 @@ class StorageRepository {
 
     this.guardarDoc(COLECCIONES.ordenes, newOrder, 'la orden');
     if (vehicle) this.guardarDoc(COLECCIONES.vehiculos, vehicle, 'el vehículo');
+    this.actualizarConsultas([newOrder.vehicleId]);
     this.notificar();
     return newOrder;
   }
@@ -1112,8 +1129,171 @@ class StorageRepository {
     this.guardarDoc(COLECCIONES.ordenes, order, 'la orden');
     const vehiculoOrden = this.vehicles.find((v) => v.id === order.vehicleId);
     if (vehiculoOrden && updates.exitMileage) this.guardarDoc(COLECCIONES.vehiculos, vehiculoOrden, 'el vehículo');
+    this.actualizarConsultas([order.vehicleId]);
     this.notificar();
     return order;
+  }
+
+  // ================= CORRECCIÓN DE PATENTE / DNI (SOLO ADMIN) =================
+
+  /**
+   * Corrige la patente de un vehículo. Solo el admin (el dueño lo pidió así).
+   * Arrastra la patente nueva a sus órdenes y recordatorios, borra la consulta
+   * pública con el hash viejo y publica la nueva.
+   */
+  public updateVehiclePlate(vehicleId: string, nuevaPatente: string): Vehicle {
+    this.exigirAdmin();
+    const vehicle = this.vehicles.find((v) => v.workshopId === this.currentWorkshopId && v.id === vehicleId);
+    if (!vehicle) throw new Error('Vehículo no encontrado en el taller activo.');
+    const normalizada = normalizeLicensePlate(nuevaPatente);
+    if (!normalizada) throw new Error('La patente nueva no es válida.');
+    if (normalizada === vehicle.licensePlateNormalized) return vehicle;
+    if (this.vehicles.some((v) => v.id !== vehicleId && v.workshopId === this.currentWorkshopId && v.licensePlateNormalized === normalizada)) {
+      throw new Error(`Ya hay otro vehículo con la patente ${normalizada} en el taller.`);
+    }
+
+    const hashesViejos = this.paresConsultaDeVehiculo(vehicle);
+    const now = new Date().toISOString();
+    vehicle.licensePlate = normalizada;
+    vehicle.licensePlateNormalized = normalizada;
+    vehicle.updatedAt = now;
+    this.guardarDoc(COLECCIONES.vehiculos, vehicle, 'el vehículo');
+
+    this.orders
+      .filter((o) => o.vehicleId === vehicleId)
+      .forEach((o) => {
+        o.licensePlate = normalizada;
+        o.licensePlateNormalized = normalizada;
+        this.guardarDoc(COLECCIONES.ordenes, o, 'la orden');
+      });
+    this.reminders
+      .filter((r) => r.vehicleId === vehicleId)
+      .forEach((r) => {
+        r.licensePlate = normalizada;
+        this.guardarDoc(COLECCIONES.recordatorios, r, 'el recordatorio');
+      });
+
+    this.actualizarConsultas([vehicleId], hashesViejos);
+    this.notificar();
+    return vehicle;
+  }
+
+  /** Carga o corrige el DNI del titular. Solo el admin. Republica las consultas de todos sus autos. */
+  public updateClientDni(clientId: string, nuevoDni: string): Client {
+    this.exigirAdmin();
+    const client = this.clients.find((c) => c.workshopId === this.currentWorkshopId && c.id === clientId);
+    if (!client) throw new Error('Cliente no encontrado en el taller activo.');
+    const dni = normalizarDni(nuevoDni);
+    if (dni && (dni.length < 6 || dni.length > 9)) throw new Error('El DNI debe tener entre 6 y 9 dígitos.');
+    if ((client.dni || '') === dni) return client;
+
+    const vehiculos = this.vehicles.filter((v) => v.clientId === clientId);
+    const hashesViejos = vehiculos.flatMap((v) => this.paresConsultaDeVehiculo(v));
+    client.dni = dni || undefined;
+    client.updatedAt = new Date().toISOString();
+    this.guardarDoc(COLECCIONES.clientes, client, 'el cliente');
+    this.actualizarConsultas(
+      vehiculos.map((v) => v.id),
+      hashesViejos,
+    );
+    this.notificar();
+    return client;
+  }
+
+  // ================= CONSULTA PÚBLICA (talleres/{id}/consultas/{hash}) =================
+
+  /** Patente + DNI con los que hoy se publica la consulta de este vehículo (o [] si el titular no tiene DNI). */
+  private paresConsultaDeVehiculo(vehicle: Vehicle): { patente: string; dni: string }[] {
+    const client = this.clients.find((c) => c.id === vehicle.clientId);
+    const dni = normalizarDni(client?.dni || '');
+    const patente = normalizarPatenteConsulta(vehicle.licensePlateNormalized || vehicle.licensePlate);
+    return dni && patente ? [{ patente, dni }] : [];
+  }
+
+  /**
+   * Recalcula y escribe las consultas públicas de esos vehículos. Si se pasan
+   * pares viejos (patente/DNI antes de una corrección), borra esos docs primero.
+   * Va encolado y en segundo plano: los métodos públicos siguen siendo síncronos.
+   */
+  private actualizarConsultas(vehicleIds: string[], paresViejos: { patente: string; dni: string }[] = []) {
+    if (this.estadoSesion !== 'admin') return;
+    const ids = Array.from(new Set(vehicleIds.filter(Boolean)));
+    const tarea = async () => {
+      const nuevos = new Map<string, ConsultaPublica>();
+      for (const id of ids) {
+        const vehicle = this.vehicles.find((v) => v.id === id);
+        if (!vehicle) continue;
+        for (const par of this.paresConsultaDeVehiculo(vehicle)) {
+          nuevos.set(await hashConsulta(par.patente, par.dni), construirConsulta(vehicle, this.orders, this.reminders));
+        }
+      }
+      const viejos = new Set<string>();
+      for (const par of paresViejos) {
+        const h = await hashConsulta(par.patente, par.dni);
+        if (!nuevos.has(h)) viejos.add(h);
+      }
+      if (nuevos.size === 0 && viejos.size === 0) return;
+      const lote = writeBatch(db);
+      viejos.forEach((h) => lote.delete(this.refDoc(COLECCIONES.consultas, h)));
+      nuevos.forEach((data, h) => lote.set(this.refDoc(COLECCIONES.consultas, h), plano(data)));
+      await lote.commit();
+    };
+    this.colaConsultas = this.colaConsultas.then(tarea).catch((err: FirestoreError) => {
+      console.error('No se pudo actualizar la consulta pública', err);
+      this.avisar(
+        err?.code === 'permission-denied'
+          ? 'Se guardó, pero no se pudo publicar el historial para la consulta por patente y DNI (faltan las reglas de Firestore).'
+          : 'Se guardó, pero no se pudo publicar el historial para la consulta por patente y DNI. Probá "Regenerar consultas públicas".',
+      );
+    });
+  }
+
+  /**
+   * Botón "Regenerar consultas públicas": reescribe la consulta de todos los
+   * vehículos con DNI cargado y borra las que ya no corresponden a ninguno
+   * (patentes o DNI corregidos desde otro dispositivo, autos sin DNI, etc.).
+   */
+  public async regenerarConsultasPublicas(): Promise<{ publicadas: number; borradas: number; sinDni: number }> {
+    this.exigirAdmin();
+    await this.colaConsultas;
+    const deseados = new Map<string, ConsultaPublica>();
+    let sinDni = 0;
+    for (const vehicle of this.vehicles.filter((v) => v.workshopId === this.currentWorkshopId)) {
+      const pares = this.paresConsultaDeVehiculo(vehicle);
+      if (pares.length === 0) sinDni += 1;
+      for (const par of pares) {
+        deseados.set(await hashConsulta(par.patente, par.dni), construirConsulta(vehicle, this.orders, this.reminders));
+      }
+    }
+    // El admin puede listar la colección (la regla genérica de admin lo permite); el público no.
+    const existentes = await getDocs(this.refColeccion(COLECCIONES.consultas));
+    const sobrantes = existentes.docs.map((d) => d.id).filter((id) => !deseados.has(id));
+
+    type Op = { borrar: boolean; id: string; data?: ConsultaPublica };
+    const ops: Op[] = [
+      ...sobrantes.map((id) => ({ borrar: true, id })),
+      ...Array.from(deseados.entries()).map(([id, data]) => ({ borrar: false, id, data })),
+    ];
+    for (let i = 0; i < ops.length; i += 450) {
+      const lote = writeBatch(db);
+      ops.slice(i, i + 450).forEach((op) => {
+        const ref = this.refDoc(COLECCIONES.consultas, op.id);
+        if (op.borrar) lote.delete(ref);
+        else lote.set(ref, plano(op.data!));
+      });
+      await lote.commit();
+    }
+    return { publicadas: deseados.size, borradas: sobrantes.length, sinDni };
+  }
+
+  /**
+   * Consulta pública (sin sesión): busca el historial por patente + DNI.
+   * Devuelve null si no existe. Nunca lista la colección.
+   */
+  public async buscarConsultaPublica(patente: string, dni: string): Promise<ConsultaPublica | null> {
+    const hash = await hashConsulta(patente, dni);
+    const snap = await getDoc(this.refDoc(COLECCIONES.consultas, hash));
+    return snap.exists() ? (snap.data() as ConsultaPublica) : null;
   }
 
   // Vehicle History Query
@@ -1351,6 +1531,7 @@ class StorageRepository {
     };
     this.reminders.unshift(newRem);
     this.guardarDoc(COLECCIONES.recordatorios, newRem, 'el recordatorio');
+    this.actualizarConsultas([newRem.vehicleId]);
     this.notificar();
     return newRem;
   }
@@ -1363,6 +1544,7 @@ class StorageRepository {
     if (!rem) return null;
     rem.completed = !rem.completed;
     this.guardarDoc(COLECCIONES.recordatorios, rem, 'el recordatorio');
+    this.actualizarConsultas([rem.vehicleId]);
     this.notificar();
     return rem;
   }

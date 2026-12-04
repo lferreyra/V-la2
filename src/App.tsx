@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import { Navbar } from './components/Navbar';
 import { ReceptionView } from './components/ReceptionView';
 import { DashboardView } from './components/DashboardView';
@@ -11,17 +11,30 @@ import { VehicleHistoryView } from './components/VehicleHistoryView';
 import { ServiceOrderForm } from './components/ServiceOrderForm';
 import { PublicLandingView } from './components/PublicLandingView';
 import { AdminPanelView } from './components/AdminPanelView';
-import { FirebaseModal } from './components/FirebaseModal';
 import { AmbientBackground } from './components/AmbientBackground';
 import { WhatsAppWidget } from './components/WhatsAppWidget';
 import { AdminLoginModal } from './components/AdminLoginModal';
+import { AccesoRestringido } from './components/AccesoRestringido';
 import { storageRepository } from './services/storageRepository';
-import { Client, ServiceOrder, UserProfile, UserRole, Vehicle, Workshop } from './types';
+import { Client, ServiceOrder, Vehicle } from './types';
+
+type Vista = 'reception' | 'dashboard' | 'history' | 'landing' | 'new-order' | 'admin';
+
+/** Vistas que solo puede ver un admin logueado con Google. */
+const VISTAS_INTERNAS: Vista[] = ['reception', 'dashboard', 'history', 'new-order', 'admin'];
+
+const suscribirRepositorio = (cb: () => void) => storageRepository.subscribe(cb);
+const versionRepositorio = () => storageRepository.getVersion();
 
 export default function App() {
-  const [currentView, setCurrentView] = useState<
-    'reception' | 'dashboard' | 'history' | 'landing' | 'new-order' | 'admin'
-  >('landing');
+  const [currentView, setCurrentView] = useState<Vista>('landing');
+
+  // Re-render cuando cambian los datos de Firestore o la sesión de Google
+  const dataVersion = useSyncExternalStore(suscribirRepositorio, versionRepositorio);
+  const estadoSesion = storageRepository.getEstadoSesion();
+  const isAdmin = estadoSesion === 'admin';
+  const datosListos = storageRepository.datosPrivadosListos();
+  const ultimoRechazo = storageRepository.getUltimoRechazo();
 
   // Theme mode: 'dark' | 'light'
   // Modo claro retirado (Lucas 2026-12-03): siempre oscuro
@@ -51,16 +64,8 @@ export default function App() {
     });
   };
 
-  // Multi-tenant and User states
-  const [currentWorkshop, setCurrentWorkshop] = useState<Workshop>(
-    storageRepository.getCurrentWorkshop(),
-  );
-  const [allWorkshops, setAllWorkshops] = useState<Workshop[]>(
-    storageRepository.getWorkshops(),
-  );
-  const [currentUser, setCurrentUser] = useState<UserProfile>(
-    storageRepository.getCurrentUser(),
-  );
+  const currentWorkshop = storageRepository.getCurrentWorkshop();
+  const currentUser = storageRepository.getCurrentUser();
 
   // Active Order / History target context
   const [targetVehicle, setTargetVehicle] = useState<Vehicle | null>(null);
@@ -71,7 +76,6 @@ export default function App() {
   );
 
   // Modals & Notifications
-  const [showFirebaseModal, setShowFirebaseModal] = useState<boolean>(false);
   const [showAdminLoginModal, setShowAdminLoginModal] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -82,24 +86,25 @@ export default function App() {
     }, 4000);
   };
 
-  // Workshop switch handler
-  const handleSwitchWorkshop = (workshopId: string) => {
-    storageRepository.switchWorkshop(workshopId);
-    setCurrentWorkshop(storageRepository.getCurrentWorkshop());
-    // Reset order/history targets when changing workshop to avoid cross-tenant leaks
-    setTargetVehicle(null);
-    setTargetClient(null);
-    setEditingOrder(undefined);
-    setTargetHistoryVehicleId(undefined);
-    showToast(`Cambiado a taller: ${storageRepository.getCurrentWorkshop().name}`);
-  };
+  // Avisos del repositorio (errores de guardado, cuenta rechazada) como toast
+  useEffect(() => storageRepository.onAviso(showToast), []);
 
-  // Role switch handler
-  const handleSwitchRole = (newRole: UserRole) => {
-    storageRepository.switchUserRole(newRole);
-    setCurrentUser(storageRepository.getCurrentUser());
-    showToast(`Rol cambiado a: ${newRole.toUpperCase()}`);
-  };
+  // Toast de bienvenida al pasar de visitante a admin
+  const [estadoPrevio, setEstadoPrevio] = useState(estadoSesion);
+  useEffect(() => {
+    if (estadoPrevio !== 'admin' && estadoSesion === 'admin' && estadoPrevio !== 'cargando') {
+      showToast(`Sesión iniciada: ${currentUser.email}`);
+    }
+    if (estadoPrevio === 'admin' && estadoSesion === 'anonimo') {
+      showToast('Sesión cerrada.');
+      setTargetVehicle(null);
+      setTargetClient(null);
+      setEditingOrder(undefined);
+      setTargetHistoryVehicleId(undefined);
+    }
+    setEstadoPrevio(estadoSesion);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estadoSesion]);
 
   // Reception Action: Start New Order
   const handleStartNewOrder = (vehicle: Vehicle, client: Client) => {
@@ -161,11 +166,8 @@ export default function App() {
         currentView={currentView}
         onNavigate={(view) => setCurrentView(view)}
         currentWorkshop={currentWorkshop}
-        allWorkshops={allWorkshops}
-        onSwitchWorkshop={handleSwitchWorkshop}
         currentUser={currentUser}
-        onSwitchRole={handleSwitchRole}
-        onOpenFirebaseModal={() => setShowFirebaseModal(true)}
+        isAdmin={isAdmin}
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onOpenAdminLogin={() => setShowAdminLoginModal(true)}
@@ -173,15 +175,25 @@ export default function App() {
 
       {/* Main Content Rendered based on currentView */}
       <main className="relative z-10 flex-1 w-full pb-20 sm:pb-12" id="app-main-content">
-        {currentView === 'reception' && (
-          <ReceptionView
-            onStartNewOrder={handleStartNewOrder}
-            onViewHistory={handleViewHistory}
-            isAdmin={currentUser?.role === 'admin'}
+        {/* Vistas internas: sin admin (o sin datos todavía) se muestra el ingreso con Google */}
+        {VISTAS_INTERNAS.includes(currentView) && (!isAdmin || !datosListos) && (
+          <AccesoRestringido
+            estadoSesion={estadoSesion}
+            cargandoDatos={isAdmin && !datosListos}
+            ultimoRechazo={ultimoRechazo}
+            onVolver={() => setCurrentView('landing')}
           />
         )}
 
-        {currentView === 'dashboard' && (
+        {isAdmin && datosListos && currentView === 'reception' && (
+          <ReceptionView
+            onStartNewOrder={handleStartNewOrder}
+            onViewHistory={handleViewHistory}
+            isAdmin
+          />
+        )}
+
+        {isAdmin && datosListos && currentView === 'dashboard' && (
           <DashboardView
             onSelectVehicleHistory={handleViewHistory}
             onEditOrder={handleEditOrder}
@@ -189,24 +201,23 @@ export default function App() {
           />
         )}
 
-        {currentView === 'history' && (
+        {isAdmin && datosListos && currentView === 'history' && (
           <VehicleHistoryView
             initialVehicleId={targetHistoryVehicleId}
             onNewOrder={handleStartNewOrder}
-            isAdmin={currentUser?.role === 'admin'}
+            isAdmin
           />
         )}
 
-        {currentView === 'admin' && (
+        {isAdmin && datosListos && currentView === 'admin' && (
           <AdminPanelView
             currentUser={currentUser}
-            onSwitchRole={handleSwitchRole}
+            dataVersion={dataVersion}
             onNavigateToReception={() => setCurrentView('reception')}
-            onOpenAdminLogin={() => setShowAdminLoginModal(true)}
           />
         )}
 
-        {currentView === 'new-order' && targetVehicle && targetClient && (
+        {isAdmin && datosListos && currentView === 'new-order' && targetVehicle && targetClient && (
           <ServiceOrderForm
             vehicle={targetVehicle}
             client={targetClient}
@@ -228,22 +239,9 @@ export default function App() {
       <AdminLoginModal
         isOpen={showAdminLoginModal}
         onClose={() => setShowAdminLoginModal(false)}
+        estadoSesion={estadoSesion}
         currentUser={currentUser}
-        onLoginSuccess={(authedUser) => {
-          setCurrentUser(authedUser);
-          showToast(`¡Sesión iniciada con éxito como ${authedUser.username || authedUser.displayName}!`);
-        }}
-        onLogout={() => {
-          storageRepository.logoutUser();
-          setCurrentUser(storageRepository.getCurrentUser());
-          showToast('Sesión de administrador cerrada correctamente.');
-        }}
-      />
-
-      {/* Firebase & Security Test Suite Modal */}
-      <FirebaseModal
-        isOpen={showFirebaseModal}
-        onClose={() => setShowFirebaseModal(false)}
+        ultimoRechazo={ultimoRechazo}
       />
 
       {/* Glassmorphic Footer */}
@@ -256,12 +254,15 @@ export default function App() {
             © {new Date().getFullYear()} <strong>V-LA Taller Mecánico</strong> · Gestión integral, registro técnico y orden por matrícula.
           </p>
           <div className="flex items-center gap-4 text-[11px]">
-            <span className="text-[#00CCF2] flex items-center gap-1.5 font-bold">
-              <span className="w-2 h-2 rounded-full bg-[#00CCF2] animate-pulse" />
-              Sistema Online
-            </span>
-            <span>Aislamiento: <strong className="text-[#F4F7F8] font-mono">{currentWorkshop.id}</strong></span>
-            <span>Usuario: <strong className="text-[#F4F7F8]">{currentUser.displayName}</strong></span>
+            {isAdmin && (
+              <>
+                <span className="text-[#00CCF2] flex items-center gap-1.5 font-bold">
+                  <span className="w-2 h-2 rounded-full bg-[#00CCF2] animate-pulse" />
+                  Datos en la nube
+                </span>
+                <span>Sesión: <strong className="text-[#F4F7F8]">{currentUser.email}</strong></span>
+              </>
+            )}
           </div>
         </div>
       </footer>

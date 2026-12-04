@@ -19,18 +19,16 @@ import {
   MessageCircle,
   KeyRound,
 } from 'lucide-react';
-import { UserProfile, UserRole, Workshop } from '../types';
+import { UserProfile, Workshop } from '../types';
 import { WHATSAPP_CONFIG } from '../utils/whatsapp';
 
 interface NavbarProps {
   currentView: 'reception' | 'dashboard' | 'history' | 'landing' | 'new-order' | 'admin';
   onNavigate: (view: 'reception' | 'dashboard' | 'history' | 'landing' | 'new-order' | 'admin') => void;
   currentWorkshop: Workshop;
-  allWorkshops: Workshop[];
-  onSwitchWorkshop: (workshopId: string) => void;
   currentUser: UserProfile;
-  onSwitchRole: (role: UserRole) => void;
-  onOpenFirebaseModal: () => void;
+  /** true solo con un admin logueado con Google (allowlist). */
+  isAdmin: boolean;
   theme?: 'dark' | 'light';
   onToggleTheme?: () => void;
   onOpenAdminLogin?: () => void;
@@ -40,37 +38,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentView,
   onNavigate,
   currentWorkshop,
-  allWorkshops,
-  onSwitchWorkshop,
   currentUser,
-  onSwitchRole,
-  onOpenFirebaseModal,
+  isAdmin,
   theme = 'dark',
   onToggleTheme,
   onOpenAdminLogin,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [showRoleMenu, setShowRoleMenu] = useState(false);
-  const [showWorkshopMenu, setShowWorkshopMenu] = useState(false);
-
-  const roleColors: Record<UserRole, { badge: string; text: string; dot: string }> = {
-    admin: {
-      badge: 'bg-[#F21616]/15 border-[#F21616]/40 text-[#F21616]',
-      text: 'Admin',
-      dot: 'bg-[#F21616]',
-    },
-    advisor: {
-      badge: 'bg-[#00CCF2]/15 border-[#00CCF2]/40 text-[#00CCF2]',
-      text: 'Asesor',
-      dot: 'bg-[#00CCF2]',
-    },
-    technician: {
-      badge: 'bg-[#F27D16]/15 border-[#F27D16]/40 text-[#F27D16]',
-      text: 'Técnico',
-      dot: 'bg-[#F27D16]',
-    },
-  };
-
   const navItems = [
     { id: 'reception', label: 'Recepción', icon: FileSearch },
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -178,110 +152,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Right Area: Workshop Switcher + Role + Firebase */}
             <div className="hidden lg:flex items-center space-x-3" id="nav-system-controls">
-              {/* Workshop Selector (Multi-Tenant isolation proof) */}
-              <div className="relative">
-                <button
-                  id="btn-workshop-picker"
-                  onClick={() => {
-                    setShowWorkshopMenu(!showWorkshopMenu);
-                    setShowRoleMenu(false);
-                  }}
-                  className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#131416]/90 backdrop-blur-xl border border-white/[0.08] text-xs text-[#F4F7F8] hover:border-[#00CCF2]/50 hover:bg-[#1A1C20] transition-all cursor-pointer shadow-sm"
-                  title="Aislamiento de taller (Multi-Tenant)"
-                >
-                  <Building2 className="w-3.5 h-3.5 text-[#00CCF2]" />
-                  <span className="max-w-[140px] truncate font-medium">{currentWorkshop.name}</span>
-                </button>
-
-                {showWorkshopMenu && (
-                  <div
-                    id="dropdown-workshop-menu"
-                    className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#131416]/95 backdrop-blur-2xl border border-white/[0.12] shadow-[0_16px_40px_rgba(0,0,0,0.6)] p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150"
-                  >
-                    <div className="px-3 py-2 border-b border-white/[0.08] mb-1.5">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#00CCF2]">
-                        Aislamiento Multi-Taller
-                      </p>
-                      <p className="text-[10px] text-[#9AA8B6]">
-                        Datos estrictamente particionados por workshopId
-                      </p>
-                    </div>
-                    {allWorkshops.map((ws) => (
-                      <button
-                        key={ws.id}
-                        id={`select-workshop-${ws.id}`}
-                        onClick={() => {
-                          onSwitchWorkshop(ws.id);
-                          setShowWorkshopMenu(false);
-                        }}
-                        className={`w-full text-left px-3 py-2.5 rounded-xl text-xs flex flex-col transition-all cursor-pointer ${
-                          ws.id === currentWorkshop.id
-                            ? 'bg-[#00CCF2]/15 text-[#00CCF2] font-bold border border-[#00CCF2]/30 shadow-sm'
-                            : 'text-[#F4F7F8] hover:bg-white/[0.06]'
-                        }`}
-                      >
-                        <span className="font-semibold">{ws.name}</span>
-                        <span className="text-[10px] text-[#9AA8B6] font-mono">ID: {ws.id}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Role Switcher Pill */}
-              <div className="relative">
-                <button
-                  id="btn-role-picker"
-                  onClick={() => {
-                    setShowRoleMenu(!showRoleMenu);
-                    setShowWorkshopMenu(false);
-                  }}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-semibold backdrop-blur-xl transition-all cursor-pointer shadow-sm ${
-                    roleColors[currentUser.role].badge
-                  }`}
-                  title="Cambiar rol activo para probar permisos"
-                >
-                  <span className={`w-2 h-2 rounded-full ${roleColors[currentUser.role].dot}`} />
-                  <span>{roleColors[currentUser.role].text}</span>
-                </button>
-
-                {showRoleMenu && (
-                  <div
-                    id="dropdown-role-menu"
-                    className="absolute right-0 mt-2 w-56 rounded-2xl bg-[#131416]/95 backdrop-blur-2xl border border-white/[0.12] shadow-[0_16px_40px_rgba(0,0,0,0.6)] p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150"
-                  >
-                    <div className="px-3 py-2 border-b border-white/[0.08] mb-1.5">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#00CCF2]">
-                        Simular Rol (RBAC)
-                      </p>
-                      <p className="text-[10px] text-[#9AA8B6]">{currentUser.displayName}</p>
-                    </div>
-                    {(['admin', 'advisor', 'technician'] as UserRole[]).map((r) => (
-                      <button
-                        key={r}
-                        id={`select-role-${r}`}
-                        onClick={() => {
-                          onSwitchRole(r);
-                          setShowRoleMenu(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                          r === currentUser.role
-                            ? 'bg-white/[0.08] text-[#00CCF2] font-bold'
-                            : 'text-[#F4F7F8] hover:bg-white/[0.04]'
-                        }`}
-                      >
-                        <span>
-                          {r === 'admin' && 'Administrador (Full)'}
-                          {r === 'advisor' && 'Asesor de Servicio'}
-                          {r === 'technician' && 'Técnico de Taller'}
-                        </span>
-                        {r === currentUser.role && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#00CCF2]" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
+              {/* Taller activo (instalación única) */}
+              <div
+                className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#131416]/90 backdrop-blur-xl border border-white/[0.08] text-xs text-[#F4F7F8] shadow-sm"
+                title={currentWorkshop.name}
+              >
+                <Building2 className="w-3.5 h-3.5 text-[#00CCF2]" />
+                <span className="max-w-[140px] truncate font-medium">{currentWorkshop.name}</span>
               </div>
 
               {/* WhatsApp Turnos Button */}
@@ -303,33 +180,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={onOpenAdminLogin}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-bold transition-all cursor-pointer shadow-sm ${
-                  currentUser.role === 'admin'
+                  isAdmin
                     ? 'bg-[#F21616]/15 border-[#F21616]/40 text-[#F21616] hover:bg-[#F21616]/25'
                     : 'bg-[#131416]/90 border-white/[0.1] text-[#F4F7F8] hover:border-[#00CCF2]/50 hover:bg-[#1A1C20]'
                 }`}
-                title={
-                  currentUser.role === 'admin'
-                    ? 'Sesión de Administrador activa (ADMIN)'
-                    : 'Acceso de Administrador'
-                }
+                title={isAdmin ? `Sesión activa: ${currentUser.email}` : 'Ingresar con Google'}
               >
                 <KeyRound className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">
-                  {currentUser.role === 'admin' ? 'ADMIN Activo' : 'Acceso Admin'}
+                <span className="hidden sm:inline max-w-[160px] truncate">
+                  {isAdmin ? currentUser.displayName : 'Acceso Admin'}
                 </span>
               </button>
 
               
 
-              {/* Firebase & Security Status Button */}
-              <button
-                id="btn-firebase-modal"
-                onClick={onOpenFirebaseModal}
-                className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#00CCF2]/10 hover:bg-[#00CCF2]/20 text-[#00CCF2] border border-[#00CCF2]/30 text-xs font-bold transition-all shadow-[0_0_15px_rgba(0,204,242,0.15)] cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#00CCF2]" />
-                <span>10 Tests & Reglas</span>
-              </button>
             </div>
 
             {/* Mobile menu toggle */}
@@ -352,24 +216,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={onOpenAdminLogin}
                 className={`p-2 sm:p-2.5 rounded-full border ${
-                  currentUser.role === 'admin'
+                  isAdmin
                     ? 'bg-[#F21616]/20 text-[#F21616] border-[#F21616]/40'
                     : 'bg-[#131416] text-[#F4F7F8] border-white/[0.1]'
                 }`}
-                title="Acceso de Administrador"
+                title={isAdmin ? `Sesión activa: ${currentUser.email}` : 'Ingresar con Google'}
               >
                 <KeyRound className="w-4 h-4" />
               </button>
 
               
-              <button
-                id="btn-mobile-firebase"
-                onClick={onOpenFirebaseModal}
-                className="p-2 sm:p-2.5 rounded-full bg-[#131416] text-[#00CCF2] border border-white/[0.1]"
-                aria-label="Firebase config"
-              >
-                <ShieldCheck className="w-4 h-4" />
-              </button>
               <button
                 id="btn-mobile-menu"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -420,32 +276,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {currentWorkshop.name}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#9AA8B6]">Rol Actual:</span>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${
-                    roleColors[currentUser.role].badge
-                  }`}
-                >
-                  {roleColors[currentUser.role].text}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-white/[0.06]">
-                {(['admin', 'advisor', 'technician'] as UserRole[]).map((r) => (
-                  <button
-                    key={r}
-                    id={`mobile-role-switch-${r}`}
-                    onClick={() => onSwitchRole(r)}
-                    className={`py-2 rounded-xl text-[11px] font-medium text-center border transition-all ${
-                      r === currentUser.role
-                        ? 'bg-[#00CCF2] text-[#0D0D0D] font-bold border-[#00CCF2]'
-                        : 'bg-[#1A1C20] text-[#9AA8B6] border-white/[0.05]'
-                    }`}
-                  >
-                    {r === 'admin' ? 'Admin' : r === 'advisor' ? 'Asesor' : 'Técnico'}
-                  </button>
-                ))}
-              </div>
+              {isAdmin && (
+                <div className="flex items-center justify-between">
+                  <span className="text-[#9AA8B6]">Sesión:</span>
+                  <span className="font-bold text-[#F4F7F8] truncate max-w-[180px]">{currentUser.email}</span>
+                </div>
+              )}
 
               {/* Mobile WhatsApp CTA */}
               <div className="pt-2 border-t border-white/[0.06]">
@@ -471,16 +307,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                     if (onOpenAdminLogin) onOpenAdminLogin();
                   }}
                   className={`w-full py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all ${
-                    currentUser.role === 'admin'
+                    isAdmin
                       ? 'bg-[#F21616]/15 border-[#F21616]/30 text-[#F21616]'
                       : 'bg-[#1A1C20] border-white/[0.08] text-[#F4F7F8]'
                   }`}
                 >
                   <KeyRound className="w-4 h-4" />
                   <span>
-                    {currentUser.role === 'admin'
-                      ? 'Sesión de Admin Activa (ADMIN)'
-                      : 'Acceso de Administrador'}
+                    {isAdmin ? 'Sesión activa · Cerrar sesión' : 'Ingresar con Google'}
                   </span>
                 </button>
               </div>

@@ -1,14 +1,34 @@
 import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  setDoc,
+  writeBatch,
+  type FirestoreError,
+  type Unsubscribe,
+} from 'firebase/firestore';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+  auth,
+  cerrarSesionFirebase,
+  completarIngresoPorRedireccion,
+  db,
+  esUsuarioAdmin,
+  ingresarConGoogle,
+  mensajeErrorAuth,
+  TALLER_ID,
+} from './firebase';
+import {
   AppointmentSlot,
   Client,
   DailyTimeRange,
-  EvidenceImage,
   GoogleCalendarSyncStatus,
-  OrderStatus,
   Reminder,
   ServiceOrder,
   UserProfile,
-  UserRole,
   Vehicle,
   WeeklyScheduleConfig,
   Workshop,
@@ -18,7 +38,6 @@ import {
   ModelStat,
   ShopAnalyticsData,
 } from '../types';
-
 export function normalizeLicensePlate(input: string): string {
   if (!input) return '';
   // Convert to uppercase, remove extra spaces, hyphens, and any non-alphanumeric characters
@@ -57,264 +76,23 @@ export const formatARS = (amount: number): string => {
   return `$ ${Number(amount || 0).toLocaleString('es-AR')}`;
 };
 
-export const INITIAL_WORKSHOPS: Workshop[] = [
-  {
-    id: 'workshop-vla-01',
-    name: 'V-LA Taller Mecánico - Sede Central',
-    businessName: 'V-LA Automotriz S.A.',
-    phoneWhatsApp: '+54 351 242 2637',
-    email: 'contacto@vlataller.com',
-    address: 'V-LA Taller Mecánico, Córdoba, Argentina',
-    schedule: 'Lunes a Viernes 08:00 - 19:00 | Sábados 08:30 - 13:30',
-    currency: 'ARS',
-    googleMapsUrl: OFFICIAL_WORKSHOP_MAPS_URL,
-    publishAddress: true,
-    createdAt: '2025-01-10T08:00:00.000Z',
-  },
-  {
-    id: 'workshop-test-02',
-    name: 'Taller Independiente Norte (Otro Taller)',
-    businessName: 'Norte Motors SL',
-    phoneWhatsApp: '+34 688 999 111',
-    email: 'admin@nortemotors.es',
-    address: 'Calle del Motor 12, Zona Norte',
-    schedule: 'Lunes a Viernes 09:00 - 18:00',
-    currency: 'ARS',
-    googleMapsUrl: OFFICIAL_WORKSHOP_MAPS_URL,
-    publishAddress: true,
-    createdAt: '2025-02-01T08:00:00.000Z',
-  },
-];
+/** Datos por defecto del taller (se suben con "Cargar datos iniciales"). */
+export const TALLER_INICIAL: Workshop = {
+  id: TALLER_ID,
+  name: 'V-LA Taller Mecánico - Sede Central',
+  businessName: 'V-LA Automotriz S.A.',
+  phoneWhatsApp: '+54 351 242 2637',
+  email: 'contacto@vlataller.com',
+  address: 'V-LA Taller Mecánico, Córdoba, Argentina',
+  schedule: 'Lunes a Viernes 08:00 - 19:00 | Sábados 08:30 - 13:30',
+  currency: 'ARS',
+  googleMapsUrl: OFFICIAL_WORKSHOP_MAPS_URL,
+  publishAddress: true,
+  createdAt: '2025-01-10T08:00:00.000Z',
+};
 
-export const INITIAL_USERS: UserProfile[] = [
-  {
-    uid: 'usr-admin-vla',
-    username: 'ADMIN',
-    displayName: 'ADMIN (Administrador General)',
-    email: 'admin@vlataller.com',
-    role: 'admin',
-    workshopId: 'workshop-vla-01',
-  },
-  {
-    uid: 'usr-admin-01',
-    displayName: 'Carlos V. (Gerente Admin)',
-    email: 'carlos@vlataller.com',
-    role: 'admin',
-    workshopId: 'workshop-vla-01',
-  },
-  {
-    uid: 'usr-adv-01',
-    displayName: 'Laura Méndez (Asesora de Servicio)',
-    email: 'laura.m@vlataller.com',
-    role: 'advisor',
-    workshopId: 'workshop-vla-01',
-  },
-  {
-    uid: 'usr-tech-01',
-    displayName: 'Mateo R. (Técnico Especialista)',
-    email: 'mateo.r@vlataller.com',
-    role: 'technician',
-    workshopId: 'workshop-vla-01',
-  },
-  {
-    uid: 'usr-other-02',
-    displayName: 'Javier Pérez (Taller Norte)',
-    email: 'javier@nortemotors.es',
-    role: 'admin',
-    workshopId: 'workshop-test-02',
-  },
-];
-
-const SAMPLE_CLIENTS: Client[] = [
-  {
-    id: 'cli-001',
-    workshopId: 'workshop-vla-01',
-    fullName: 'Alejandro Morales Silva',
-    phoneWhatsApp: '+54 351 242 2637',
-    email: 'amorales.silva@email.com',
-    createdAt: '2025-04-10T10:00:00.000Z',
-    updatedAt: '2025-09-01T11:00:00.000Z',
-  },
-];
-
-const SAMPLE_VEHICLES: Vehicle[] = [
-  {
-    id: 'veh-001',
-    workshopId: 'workshop-vla-01',
-    clientId: 'cli-001',
-    licensePlate: 'VLA481',
-    licensePlateNormalized: 'VLA481',
-    brand: 'Volkswagen',
-    model: 'Golf GTI',
-    version: '2.0 TSI Performance DSG 245cv',
-    year: 2021,
-    currentMileage: 48500,
-    vin: 'WVWZZZAUZMW091244',
-    lastVisitDate: '2025-08-22T10:15:00.000Z',
-    createdAt: '2025-04-10T10:00:00.000Z',
-    updatedAt: '2025-08-22T10:15:00.000Z',
-  },
-];
-
-const SAMPLE_ORDERS: ServiceOrder[] = [
-  {
-    id: 'ord-001',
-    orderNumber: 'OS-2025-001',
-    workshopId: 'workshop-vla-01',
-    vehicleId: 'veh-001',
-    clientId: 'cli-001',
-    licensePlate: 'VLA481',
-    licensePlateNormalized: 'VLA481',
-    entryDate: '2025-04-10T10:15:00.000Z',
-    entryMileage: 38200,
-    exitMileage: 38210,
-    visitReason: 'Mantenimiento preventivo anual de 40.000 km y revisión de frenos.',
-    oil: {
-      done: 'si',
-      brand: 'Castrol EDGE Professional',
-      specification: 'VW 508 00 / 509 00',
-      viscosity: '0W-20',
-    },
-    filters: {
-      done: 'si',
-      items: [
-        { id: 'f-1', type: 'Aceite', brand: 'Mann-Filter HU 6013 z' },
-        { id: 'f-2', type: 'Aire de motor', brand: 'Mann-Filter C 30 005' },
-        { id: 'f-3', type: 'Habitáculo (Cabina)', brand: 'Mann-Filter FreciousPlus FP 26 009' },
-      ],
-    },
-    mechanicalWork: {
-      description:
-        'Se realizó vaciado completo de aceite motor por tapón inferior con cambio de arandela. Sustitución de cartucho filtrante de aceite y filtro de aire de admisión. Desinfección de evaporador y cambio de filtro de polen antialérgeno. Chequeo de espesor de discos y pastillas (delanteras a 75%, traseras a 80%). Nivelación de líquido refrigerante G12evo.',
-      futureRecommendations:
-        'Sustitución de bujías de encendido recomendada a los 60.000 km. Neumáticos delanteros con 4.5 mm restantes.',
-      partsReplacedNotes:
-        '1x Filtro Aceite Mann HU 6013 z (nuevo montado; usado presentaba suciedad habitual de 10.000 km). 1x Filtro Aire C 30 005. 1x Filtro Polen FP 26 009. 5.7L Aceite Castrol EDGE 0W-20 con especificación VW 508.00.',
-      technicalObservations:
-        'Vano motor sin fugas en retenes ni manguitos. Batería AGM verificada en 12.6V en reposo. Par de apriete de tapón cárter a 30 Nm según manual de taller.',
-    },
-    evidence: [],
-    status: 'cerrado',
-    statusHistory: [
-      {
-        from: null,
-        to: 'recibido',
-        timestamp: '2025-04-10T10:15:00.000Z',
-        userId: 'usr-adv-01',
-        userName: 'Laura Méndez',
-        role: 'advisor',
-      },
-      {
-        from: 'recibido',
-        to: 'en trabajo',
-        timestamp: '2025-04-10T11:00:00.000Z',
-        userId: 'usr-tech-01',
-        userName: 'Mateo R.',
-        role: 'technician',
-      },
-      {
-        from: 'en trabajo',
-        to: 'listo',
-        timestamp: '2025-04-10T16:00:00.000Z',
-        userId: 'usr-tech-01',
-        userName: 'Mateo R.',
-        role: 'technician',
-      },
-      {
-        from: 'listo',
-        to: 'cerrado',
-        timestamp: '2025-04-10T17:30:00.000Z',
-        userId: 'usr-adv-01',
-        userName: 'Laura Méndez',
-        role: 'advisor',
-        note: 'Vehículo entregado a satisfacción del cliente.',
-      },
-    ],
-    assignedTechnicianId: 'usr-tech-01',
-    assignedTechnicianName: 'Mateo R.',
-    advisorId: 'usr-adv-01',
-    advisorName: 'Laura Méndez',
-    createdAt: '2025-04-10T10:15:00.000Z',
-    updatedAt: '2025-04-10T17:30:00.000Z',
-    closedAt: '2025-04-10T17:30:00.000Z',
-  },
-  {
-    id: 'ord-002',
-    orderNumber: 'OS-2025-014',
-    workshopId: 'workshop-vla-01',
-    vehicleId: 'veh-001',
-    clientId: 'cli-001',
-    licensePlate: 'VLA481',
-    licensePlateNormalized: 'VLA481',
-    entryDate: '2025-08-22T10:15:00.000Z',
-    entryMileage: 48500,
-    visitReason: 'Ruido metálico leve al frenar a baja velocidad y chequeo de suspensión.',
-    oil: {
-      done: 'no',
-    },
-    filters: {
-      done: 'no',
-      items: [],
-    },
-    mechanicalWork: {
-      description:
-        'Desmontaje de pinzas de freno traseras. Limpieza por ultrasonido y engrase de guías con grasa cerámica para alta temperatura. Las pastillas aún tenían 6 mm pero presentaban cristalización superficial. Rectificado de rebabas y purga de circuito.',
-      futureRecommendations:
-        'Próximo servicio regular de aceite y filtros previsto a los 53.000 km.',
-      partsReplacedNotes:
-        'No se requirió reemplazo de pastillas (grosor remanente 6.2 mm con vida útil adecuada). Se aplicaron consumibles: Grasa cerámica para frenos Liqui Moly 50g y 500ml de Líquido de Frenos DOT 4 Bosch.',
-      technicalObservations:
-        'Discos de freno traseros medidos en micrómetro: 11.4 mm (espesor mínimo homologado: 10.0 mm). Rodamientos de rueda sin juego ni zumbido.',
-    },
-    evidence: [],
-    status: 'cerrado',
-    statusHistory: [
-      {
-        from: null,
-        to: 'recibido',
-        timestamp: '2025-08-22T10:15:00.000Z',
-        userId: 'usr-adv-01',
-        userName: 'Laura Méndez',
-        role: 'advisor',
-      },
-      {
-        from: 'recibido',
-        to: 'cerrado',
-        timestamp: '2025-08-22T15:00:00.000Z',
-        userId: 'usr-adv-01',
-        userName: 'Laura Méndez',
-        role: 'advisor',
-      },
-    ],
-    assignedTechnicianId: 'usr-tech-01',
-    assignedTechnicianName: 'Mateo R.',
-    advisorId: 'usr-adv-01',
-    advisorName: 'Laura Méndez',
-    createdAt: '2025-08-22T10:15:00.000Z',
-    updatedAt: '2025-08-22T15:00:00.000Z',
-    closedAt: '2025-08-22T15:00:00.000Z',
-  },
-];
-
-const SAMPLE_REMINDERS: Reminder[] = [
-  {
-    id: 'rem-001',
-    workshopId: 'workshop-vla-01',
-    vehicleId: 'veh-001',
-    licensePlate: 'VLA481',
-    clientName: 'Alejandro Morales Silva',
-    clientWhatsApp: '+54 351 242 2637',
-    title: 'Próximo cambio de bujías (60.000 km)',
-    dueDate: '2025-11-15',
-    dueMileage: 60000,
-    completed: false,
-    notes: 'Recomendado en la última revisión de frenos.',
-    createdAt: '2025-08-22T15:05:00.000Z',
-  },
-];
-
-// Sample Catalog of Workshop Services (Editable ONLY by Admin)
-export const SAMPLE_SERVICES: WorkshopService[] = [
+// Catálogo inicial de servicios (se sube con "Cargar datos iniciales"; después lo edita el admin)
+export const SERVICIOS_INICIALES: WorkshopService[] = [
   {
     id: 'svc-001',
     workshopId: 'workshop-vla-01',
@@ -433,28 +211,46 @@ export const DEFAULT_WEEKLY_SCHEDULE: WeeklyScheduleConfig = {
   updatedAt: new Date().toISOString(),
 };
 
-export const SAMPLE_APPOINTMENTS: AppointmentSlot[] = [
-  {
-    id: 'apt-001',
-    workshopId: 'workshop-vla-01',
-    date: '2026-09-14',
-    startTime: '14:00',
-    endTime: '15:00',
-    clientName: 'Alejandro Morales Silva',
-    clientPhone: '+54 351 242 2637',
-    clientEmail: 'amorales.silva@email.com',
-    licensePlate: 'VLA481',
-    serviceId: 'svc-001',
-    serviceName: 'Mantenimiento Preventivo 10.000 km',
-    notes: 'Revisión técnica de control para Volkswagen Golf GTI VLA481.',
-    status: 'reservado',
-    googleEventId: 'gcal-evt-101',
-    googleCalendarLink: 'https://calendar.google.com/calendar/r/eventedit?text=Mantenimiento+VLA481',
-    createdAt: '2026-09-12T10:00:00.000Z',
-  },
-];
+/* =====================================================================
+ * Persistencia en Firestore (proyecto vla-taller)
+ *
+ * Todo vive bajo talleres/{TALLER_ID}:
+ *   talleres/{id}                      datos del taller (lectura pública)
+ *   talleres/{id}/servicios/{id}       catálogo con precios (lectura pública)
+ *   talleres/{id}/clientes/{id}        solo admin
+ *   talleres/{id}/vehiculos/{id}       solo admin
+ *   talleres/{id}/ordenes/{id}         solo admin
+ *   talleres/{id}/recordatorios/{id}   solo admin
+ *   talleres/{id}/horarios/{id}        solo admin (configuración semanal)
+ *   talleres/{id}/turnos/{id}          solo admin
+ *   talleres/{id}/config/googleCalendar solo admin
+ *
+ * El repositorio mantiene una copia en memoria (onSnapshot) para que la API
+ * siga siendo síncrona, y escribe en Firestore en cada cambio (write-through).
+ * localStorage queda solo como caché de lo público (taller + servicios) para
+ * pintar rápido la landing; nunca es la fuente de verdad.
+ * ===================================================================== */
 
-const STORAGE_KEYS = {
+export const COLECCIONES = {
+  servicios: 'servicios',
+  clientes: 'clientes',
+  vehiculos: 'vehiculos',
+  ordenes: 'ordenes',
+  recordatorios: 'recordatorios',
+  horarios: 'horarios',
+  turnos: 'turnos',
+  config: 'config',
+} as const;
+
+type ColeccionPrivada = 'clientes' | 'vehiculos' | 'ordenes' | 'recordatorios' | 'horarios' | 'turnos';
+
+const DOC_CONFIG_GCAL = 'googleCalendar';
+
+/** Caché local de lo público (no es fuente de verdad). */
+const CLAVE_CACHE_PUBLICO = 'vla_cache_publico_v5';
+
+/** Claves de la versión anterior (todo en localStorage). Solo se leen para importar. */
+const CLAVES_LOCALES_V4 = {
   WORKSHOPS: 'vla_workshops_v4',
   CLIENTS: 'vla_clients_v4',
   VEHICLES: 'vla_vehicles_v4',
@@ -463,13 +259,57 @@ const STORAGE_KEYS = {
   SERVICES: 'vla_services_v4',
   SCHEDULES: 'vla_schedules_v4',
   APPOINTMENTS: 'vla_appointments_v4',
-  GCAL_STATUS: 'vla_gcal_status_v4',
-  CURRENT_WORKSHOP_ID: 'vla_current_workshop_id_v4',
-  CURRENT_USER_UID: 'vla_current_user_uid_v4',
+};
+const CLAVE_IMPORTACION_HECHA = 'vla_importacion_v4_hecha';
+
+/** IDs de los datos de ejemplo que traía la versión anterior: nunca se importan. */
+const IDS_DE_EJEMPLO = new Set([
+  'cli-001',
+  'veh-001',
+  'ord-001',
+  'ord-002',
+  'rem-001',
+  'apt-001',
+  'sched-vla-current',
+]);
+
+const GCAL_STATUS_INICIAL: GoogleCalendarSyncStatus = {
+  connected: false,
+  calendarName: 'Turnos V-LA',
+  calendarId: '',
+  accountEmail: '',
+  lastSyncTimestamp: '',
+  syncedEventsCount: 0,
+  pendingSyncCount: 0,
+};
+
+export type EstadoSesion = 'cargando' | 'anonimo' | 'admin';
+
+export interface DatosLocalesHeredados {
+  taller: Workshop | null;
+  servicios: WorkshopService[];
+  clientes: Client[];
+  vehiculos: Vehicle[];
+  ordenes: ServiceOrder[];
+  recordatorios: Reminder[];
+  horarios: WeeklyScheduleConfig[];
+  turnos: AppointmentSlot[];
+}
+
+/** Firestore no acepta prototipos ni `undefined`: se guarda una copia JSON plana. */
+const plano = <T,>(obj: T): T => JSON.parse(JSON.stringify(obj));
+
+const leerJsonLocal = <T,>(clave: string): T | null => {
+  try {
+    const crudo = localStorage.getItem(clave);
+    return crudo ? (JSON.parse(crudo) as T) : null;
+  } catch {
+    return null;
+  }
 };
 
 class StorageRepository {
-  private workshops: Workshop[] = [];
+  private workshops: Workshop[] = [{ ...TALLER_INICIAL }];
   private clients: Client[] = [];
   private vehicles: Vehicle[] = [];
   private orders: ServiceOrder[] = [];
@@ -477,151 +317,449 @@ class StorageRepository {
   private services: WorkshopService[] = [];
   private schedules: WeeklyScheduleConfig[] = [];
   private appointments: AppointmentSlot[] = [];
-  private gcalStatus: GoogleCalendarSyncStatus = {
-    connected: true,
-    calendarName: 'V-LA Turnos Taller (Oficial)',
-    calendarId: 'taller.vla.turnos@gmail.com',
-    accountEmail: 'admin@vlataller.com',
-    lastSyncTimestamp: '2026-09-13T09:30:00.000Z',
-    syncedEventsCount: 14,
-    pendingSyncCount: 0,
-  };
-  private currentWorkshopId: string = 'workshop-vla-01';
-  private currentUserUid: string = 'usr-adv-01';
+  private gcalStatus: GoogleCalendarSyncStatus = { ...GCAL_STATUS_INICIAL };
+  private currentWorkshopId: string = TALLER_ID;
+
+  // Estado de Firebase
+  private usuarioFirebase: User | null = null;
+  private estadoSesion: EstadoSesion = 'cargando';
+  private ultimoRechazo: string | null = null;
+  private tallerEnFirestore = false;
+  private publicoCargado = false;
+  private privadoPendiente = new Set<string>();
+  private desuscribirPrivado: Unsubscribe[] = [];
+  private oyentes = new Set<() => void>();
+  private oyentesAviso = new Set<(mensaje: string) => void>();
+  private version = 0;
 
   constructor() {
-    this.init();
+    this.cargarCachePublico();
+    this.escucharPublico();
+    onAuthStateChanged(auth, (user) => this.alCambiarUsuario(user));
+    completarIngresoPorRedireccion().catch((err) => {
+      const msg = mensajeErrorAuth(err);
+      if (msg) this.avisar(msg);
+    });
   }
 
-  private init() {
+  // ---------------- Suscripciones para la UI ----------------
+
+  /** La UI se re-renderiza cuando cambia cualquier dato o la sesión. */
+  public subscribe(fn: () => void): () => void {
+    this.oyentes.add(fn);
+    return () => this.oyentes.delete(fn);
+  }
+
+  public getVersion(): number {
+    return this.version;
+  }
+
+  /** Avisos para mostrar como toast (errores de guardado, acceso rechazado...). */
+  public onAviso(fn: (mensaje: string) => void): () => void {
+    this.oyentesAviso.add(fn);
+    return () => this.oyentesAviso.delete(fn);
+  }
+
+  private notificar() {
+    this.version += 1;
+    this.oyentes.forEach((fn) => fn());
+  }
+
+  private avisar(mensaje: string) {
+    this.oyentesAviso.forEach((fn) => fn(mensaje));
+  }
+
+  // ---------------- Caché pública ----------------
+
+  private cargarCachePublico() {
+    const cache = leerJsonLocal<{ taller?: Workshop; servicios?: WorkshopService[] }>(
+      CLAVE_CACHE_PUBLICO,
+    );
+    if (cache?.taller) this.workshops = [{ ...TALLER_INICIAL, ...cache.taller, id: TALLER_ID }];
+    if (Array.isArray(cache?.servicios)) this.services = cache!.servicios!;
+  }
+
+  private guardarCachePublico() {
     try {
-      const storedWorkshops = localStorage.getItem(STORAGE_KEYS.WORKSHOPS);
-      this.workshops = storedWorkshops ? JSON.parse(storedWorkshops) : INITIAL_WORKSHOPS;
-      // Ensure googleMapsUrl, publishAddress and ARS currency are present on all workshops
-      this.workshops.forEach((ws) => {
-        if (!ws.googleMapsUrl || ws.id === 'workshop-vla-01') {
-          ws.googleMapsUrl = ws.googleMapsUrl || OFFICIAL_WORKSHOP_MAPS_URL;
-        }
-        if (ws.publishAddress === undefined) {
-          ws.publishAddress = true;
-        }
-        if (!ws.address || ws.address === 'V-LA Taller Mecánico') {
-          ws.address = 'V-LA Taller Mecánico, Córdoba, Argentina';
-        }
-        ws.currency = 'ARS';
-      });
-
-      const storedClients = localStorage.getItem(STORAGE_KEYS.CLIENTS);
-      this.clients = storedClients ? JSON.parse(storedClients) : SAMPLE_CLIENTS;
-
-      const storedVehicles = localStorage.getItem(STORAGE_KEYS.VEHICLES);
-      this.vehicles = storedVehicles ? JSON.parse(storedVehicles) : SAMPLE_VEHICLES;
-
-      const storedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
-      this.orders = storedOrders ? JSON.parse(storedOrders) : SAMPLE_ORDERS;
-
-      const storedReminders = localStorage.getItem(STORAGE_KEYS.REMINDERS);
-      this.reminders = storedReminders ? JSON.parse(storedReminders) : SAMPLE_REMINDERS;
-
-      const storedServices = localStorage.getItem(STORAGE_KEYS.SERVICES);
-      this.services = storedServices ? JSON.parse(storedServices) : SAMPLE_SERVICES;
-      // Ensure prices are in Argentine Pesos (convert legacy demo values only if > 0)
-      this.services.forEach((s) => {
-        if (s.basePrice > 0 && s.basePrice < 1000) {
-          s.basePrice = s.basePrice * 1000;
-        }
-      });
-
-      const storedSchedules = localStorage.getItem(STORAGE_KEYS.SCHEDULES);
-      this.schedules = storedSchedules ? JSON.parse(storedSchedules) : [DEFAULT_WEEKLY_SCHEDULE];
-
-      const storedAppointments = localStorage.getItem(STORAGE_KEYS.APPOINTMENTS);
-      this.appointments = storedAppointments ? JSON.parse(storedAppointments) : SAMPLE_APPOINTMENTS;
-
-      const storedGcal = localStorage.getItem(STORAGE_KEYS.GCAL_STATUS);
-      if (storedGcal) {
-        this.gcalStatus = JSON.parse(storedGcal);
-      }
-
-      const storedWId = localStorage.getItem(STORAGE_KEYS.CURRENT_WORKSHOP_ID);
-      if (storedWId && this.workshops.some((w) => w.id === storedWId)) {
-        this.currentWorkshopId = storedWId;
-      }
-
-      // Ensure admin is NOT logged in by default unless explicit active session exists
-      const storedAuthSession = localStorage.getItem('vla_auth_session');
-      if (storedAuthSession) {
-        try {
-          const session = JSON.parse(storedAuthSession);
-          if (session?.uid && session?.role === 'admin' && INITIAL_USERS.some((u) => u.uid === session.uid)) {
-            this.currentUserUid = session.uid;
-          } else {
-            this.currentUserUid = 'usr-adv-01';
-          }
-        } catch (_) {
-          this.currentUserUid = 'usr-adv-01';
-        }
-      } else {
-        this.currentUserUid = 'usr-adv-01';
-      }
-
-      // Enforce clean single-vehicle database for production
-      if (this.vehicles.length > 1) {
-        this.vehicles = [...SAMPLE_VEHICLES];
-        this.clients = [...SAMPLE_CLIENTS];
-        this.orders = [...SAMPLE_ORDERS];
-        this.reminders = [...SAMPLE_REMINDERS];
-        this.appointments = [...SAMPLE_APPOINTMENTS];
-        this.persist();
-      }
-    } catch (e) {
-      console.warn('LocalStorage error or unavailable, fallback to in-memory state', e);
-      this.workshops = [...INITIAL_WORKSHOPS];
-      this.clients = [...SAMPLE_CLIENTS];
-      this.vehicles = [...SAMPLE_VEHICLES];
-      this.orders = [...SAMPLE_ORDERS];
-      this.reminders = [...SAMPLE_REMINDERS];
-      this.services = [...SAMPLE_SERVICES];
-      this.schedules = [DEFAULT_WEEKLY_SCHEDULE];
-      this.appointments = [...SAMPLE_APPOINTMENTS];
+      localStorage.setItem(
+        CLAVE_CACHE_PUBLICO,
+        JSON.stringify({ taller: this.tallerEnFirestore ? this.workshops[0] : undefined, servicios: this.services }),
+      );
+    } catch {
+      /* sin localStorage: no pasa nada, es solo caché */
     }
   }
 
-  private persist() {
-    try {
-      localStorage.setItem(STORAGE_KEYS.WORKSHOPS, JSON.stringify(this.workshops));
-      localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(this.clients));
-      localStorage.setItem(STORAGE_KEYS.VEHICLES, JSON.stringify(this.vehicles));
-      localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(this.orders));
-      localStorage.setItem(STORAGE_KEYS.REMINDERS, JSON.stringify(this.reminders));
-      localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(this.services));
-      localStorage.setItem(STORAGE_KEYS.SCHEDULES, JSON.stringify(this.schedules));
-      localStorage.setItem(STORAGE_KEYS.APPOINTMENTS, JSON.stringify(this.appointments));
-      localStorage.setItem(STORAGE_KEYS.GCAL_STATUS, JSON.stringify(this.gcalStatus));
-      localStorage.setItem(STORAGE_KEYS.CURRENT_WORKSHOP_ID, this.currentWorkshopId);
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER_UID, this.currentUserUid);
-    } catch (e) {
-      console.error('Failed to persist to localStorage', e);
+  // ---------------- Listeners de Firestore ----------------
+
+  private refTaller() {
+    return doc(db, 'talleres', TALLER_ID);
+  }
+
+  private refColeccion(nombre: string) {
+    return collection(db, 'talleres', TALLER_ID, nombre);
+  }
+
+  private refDoc(nombre: string, id: string) {
+    return doc(db, 'talleres', TALLER_ID, nombre, id);
+  }
+
+  /** Lo que cualquiera puede leer: el doc del taller y el catálogo de servicios. */
+  private escucharPublico() {
+    let tallerListo = false;
+    let serviciosListos = false;
+    const marcarListo = () => {
+      if (tallerListo && serviciosListos) this.publicoCargado = true;
+    };
+
+    onSnapshot(
+      this.refTaller(),
+      (snap) => {
+        this.tallerEnFirestore = snap.exists();
+        if (snap.exists()) {
+          this.workshops = [{ ...TALLER_INICIAL, ...(snap.data() as Workshop), id: TALLER_ID }];
+        } else {
+          this.workshops = [{ ...TALLER_INICIAL }];
+        }
+        tallerListo = true;
+        marcarListo();
+        this.guardarCachePublico();
+        this.notificar();
+      },
+      (err) => console.warn('No se pudo leer el taller', err),
+    );
+
+    onSnapshot(
+      this.refColeccion(COLECCIONES.servicios),
+      (snap) => {
+        this.services = snap.docs.map((d) => ({ ...(d.data() as WorkshopService), id: d.id }));
+        serviciosListos = true;
+        marcarListo();
+        this.guardarCachePublico();
+        this.notificar();
+      },
+      (err) => console.warn('No se pudo leer el catálogo de servicios', err),
+    );
+  }
+
+  /** Datos de clientes y del taller: solo se piden con un admin logueado. */
+  private escucharPrivado() {
+    this.dejarDeEscucharPrivado();
+
+    const asignar: Record<ColeccionPrivada, (docs: unknown[]) => void> = {
+      clientes: (d) => (this.clients = d as Client[]),
+      vehiculos: (d) => (this.vehicles = d as Vehicle[]),
+      ordenes: (d) => (this.orders = d as ServiceOrder[]),
+      recordatorios: (d) => (this.reminders = d as Reminder[]),
+      horarios: (d) => (this.schedules = d as WeeklyScheduleConfig[]),
+      turnos: (d) => (this.appointments = d as AppointmentSlot[]),
+    };
+
+    const nombres = Object.keys(asignar) as ColeccionPrivada[];
+    this.privadoPendiente = new Set([...nombres, DOC_CONFIG_GCAL]);
+
+    const alError = (que: string) => (err: FirestoreError) => {
+      console.error(`Error leyendo ${que}`, err);
+      this.privadoPendiente.delete(que);
+      this.avisar(
+        err.code === 'permission-denied'
+          ? 'Tu cuenta no tiene permiso para leer los datos del taller.'
+          : `No se pudieron cargar los datos (${que}).`,
+      );
+      this.notificar();
+    };
+
+    nombres.forEach((nombre) => {
+      const unsub = onSnapshot(
+        this.refColeccion(nombre),
+        (snap) => {
+          asignar[nombre](snap.docs.map((d) => ({ ...d.data(), id: d.id })));
+          this.privadoPendiente.delete(nombre);
+          this.notificar();
+        },
+        alError(nombre),
+      );
+      this.desuscribirPrivado.push(unsub);
+    });
+
+    this.desuscribirPrivado.push(
+      onSnapshot(
+        this.refDoc(COLECCIONES.config, DOC_CONFIG_GCAL),
+        (snap) => {
+          this.gcalStatus = snap.exists()
+            ? { ...GCAL_STATUS_INICIAL, ...(snap.data() as GoogleCalendarSyncStatus) }
+            : { ...GCAL_STATUS_INICIAL };
+          this.privadoPendiente.delete(DOC_CONFIG_GCAL);
+          this.notificar();
+        },
+        alError(DOC_CONFIG_GCAL),
+      ),
+    );
+  }
+
+  private dejarDeEscucharPrivado() {
+    this.desuscribirPrivado.forEach((u) => u());
+    this.desuscribirPrivado = [];
+    this.privadoPendiente = new Set();
+  }
+
+  private limpiarPrivado() {
+    this.clients = [];
+    this.vehicles = [];
+    this.orders = [];
+    this.reminders = [];
+    this.schedules = [];
+    this.appointments = [];
+    this.gcalStatus = { ...GCAL_STATUS_INICIAL };
+  }
+
+  // ---------------- Sesión (Google) ----------------
+
+  private async alCambiarUsuario(user: User | null) {
+    if (user && !esUsuarioAdmin(user)) {
+      // Cuenta de Google válida pero fuera de la lista: se la saca enseguida.
+      this.ultimoRechazo = user.email || 'esa cuenta';
+      this.avisar(`La cuenta ${this.ultimoRechazo} no tiene acceso de administrador.`);
+      this.usuarioFirebase = null;
+      this.estadoSesion = 'anonimo';
+      this.dejarDeEscucharPrivado();
+      this.limpiarPrivado();
+      this.notificar();
+      try {
+        await cerrarSesionFirebase();
+      } catch {
+        /* ya está afuera de todas formas */
+      }
+      return;
+    }
+
+    this.usuarioFirebase = user;
+    if (user) {
+      this.ultimoRechazo = null;
+      this.estadoSesion = 'admin';
+      this.escucharPrivado();
+    } else {
+      this.estadoSesion = 'anonimo';
+      this.dejarDeEscucharPrivado();
+      this.limpiarPrivado();
+    }
+    this.notificar();
+  }
+
+  public getEstadoSesion(): EstadoSesion {
+    return this.estadoSesion;
+  }
+
+  /** true cuando hay admin y ya llegó la primera foto de todas sus colecciones. */
+  public datosPrivadosListos(): boolean {
+    return this.estadoSesion === 'admin' && this.privadoPendiente.size === 0;
+  }
+
+  /** Email rechazado en el último intento de ingreso (para mostrarlo en el modal). */
+  public getUltimoRechazo(): string | null {
+    return this.ultimoRechazo;
+  }
+
+  public limpiarUltimoRechazo() {
+    this.ultimoRechazo = null;
+  }
+
+  public async ingresarConGoogle(): Promise<void> {
+    this.ultimoRechazo = null;
+    await ingresarConGoogle();
+  }
+
+  public async cerrarSesion(): Promise<void> {
+    // Primero se cortan los listeners privados para no recibir errores de permisos.
+    this.dejarDeEscucharPrivado();
+    this.limpiarPrivado();
+    await cerrarSesionFirebase();
+  }
+
+  public isUserAuthenticatedAsAdmin(): boolean {
+    return this.estadoSesion === 'admin';
+  }
+
+  private exigirAdmin() {
+    if (this.estadoSesion !== 'admin') {
+      throw new Error('Necesitás ingresar con tu cuenta de Google de administrador.');
     }
   }
 
-  public resetToCleanProductionData() {
-    this.workshops = [...INITIAL_WORKSHOPS];
-    this.clients = [...SAMPLE_CLIENTS];
-    this.vehicles = [...SAMPLE_VEHICLES];
-    this.orders = [...SAMPLE_ORDERS];
-    this.reminders = [...SAMPLE_REMINDERS];
-    this.appointments = [...SAMPLE_APPOINTMENTS];
-    this.currentWorkshopId = 'workshop-vla-01';
-    this.currentUserUid = 'usr-adv-01';
-    try {
-      localStorage.removeItem('vla_auth_session');
-    } catch (_) {}
-    this.persist();
+  // ---------------- Escrituras (write-through) ----------------
+
+  private escribir(promesa: Promise<void>, que: string) {
+    promesa.catch((err: FirestoreError) => {
+      console.error(`No se pudo guardar ${que}`, err);
+      this.avisar(
+        err?.code === 'permission-denied'
+          ? `Sin permiso para guardar ${que}. Volvé a ingresar con tu cuenta de administrador.`
+          : `No se pudo guardar ${que}. Revisá la conexión.`,
+      );
+    });
   }
 
-  public resetToDemoData() {
-    this.resetToCleanProductionData();
+  private guardarDoc(coleccion: string, obj: { id: string }, que: string) {
+    this.escribir(setDoc(this.refDoc(coleccion, obj.id), plano(obj)), que);
+  }
+
+  private borrarDoc(coleccion: string, id: string, que: string) {
+    this.escribir(deleteDoc(this.refDoc(coleccion, id)), que);
+  }
+
+  private guardarTaller() {
+    const { id: _id, ...datos } = this.getCurrentWorkshop();
+    this.escribir(setDoc(this.refTaller(), plano(datos), { merge: true }), 'los datos del taller');
+  }
+
+  private guardarGcal() {
+    this.escribir(
+      setDoc(this.refDoc(COLECCIONES.config, DOC_CONFIG_GCAL), plano(this.gcalStatus)),
+      'la configuración de Google Calendar',
+    );
+  }
+
+  // ---------------- Carga inicial y migración ----------------
+
+  /** Estado de lo público en Firestore (para el panel de datos iniciales). */
+  public getEstadoDatosPublicos(): { cargado: boolean; tallerExiste: boolean; cantidadServicios: number } {
+    return {
+      cargado: this.publicoCargado,
+      tallerExiste: this.tallerEnFirestore,
+      cantidadServicios: this.services.length,
+    };
+  }
+
+  /**
+   * Sube el taller por defecto y el catálogo de servicios inicial SOLO si
+   * en Firestore no hay nada. No sube clientes, vehículos ni órdenes de ejemplo.
+   */
+  public async cargarDatosIniciales(): Promise<{ taller: boolean; servicios: number }> {
+    this.exigirAdmin();
+    const [snapTaller, snapServicios] = await Promise.all([
+      getDoc(this.refTaller()),
+      getDocs(this.refColeccion(COLECCIONES.servicios)),
+    ]);
+    const lote = writeBatch(db);
+    let taller = false;
+    let servicios = 0;
+    if (!snapTaller.exists()) {
+      const { id: _id, ...datos } = TALLER_INICIAL;
+      lote.set(this.refTaller(), plano({ ...datos, createdAt: new Date().toISOString() }));
+      taller = true;
+    }
+    if (snapServicios.empty) {
+      const ahora = new Date().toISOString();
+      SERVICIOS_INICIALES.forEach((s) => {
+        lote.set(
+          this.refDoc(COLECCIONES.servicios, s.id),
+          plano({ ...s, workshopId: TALLER_ID, createdAt: ahora, updatedAt: ahora }),
+        );
+        servicios += 1;
+      });
+    }
+    if (taller || servicios > 0) await lote.commit();
+    return { taller, servicios };
+  }
+
+  /**
+   * Lee lo que la versión anterior dejó en el localStorage de este navegador,
+   * sin los datos de ejemplo. Devuelve null si no hay nada o ya se importó.
+   */
+  public getDatosLocalesHeredados(): DatosLocalesHeredados | null {
+    let yaImportado = false;
+    try {
+      yaImportado = localStorage.getItem(CLAVE_IMPORTACION_HECHA) !== null;
+    } catch {
+      return null;
+    }
+    if (yaImportado) return null;
+
+    const delTaller = <T extends { id: string; workshopId?: string }>(lista: T[] | null) =>
+      (Array.isArray(lista) ? lista : []).filter(
+        (x) => x && x.id && (!x.workshopId || x.workshopId === TALLER_ID) && !IDS_DE_EJEMPLO.has(x.id),
+      );
+
+    const talleres = leerJsonLocal<Workshop[]>(CLAVES_LOCALES_V4.WORKSHOPS);
+    const tallerLocal = Array.isArray(talleres) ? talleres.find((w) => w?.id === TALLER_ID) || null : null;
+
+    // El catálogo sí se importa completo (incluye precios editados por el admin).
+    const serviciosLocales = leerJsonLocal<WorkshopService[]>(CLAVES_LOCALES_V4.SERVICES);
+    const servicios = (Array.isArray(serviciosLocales) ? serviciosLocales : []).filter(
+      (s) => s && s.id && s.workshopId === TALLER_ID,
+    );
+
+    const datos: DatosLocalesHeredados = {
+      taller: tallerLocal,
+      servicios,
+      clientes: delTaller(leerJsonLocal<Client[]>(CLAVES_LOCALES_V4.CLIENTS)),
+      vehiculos: delTaller(leerJsonLocal<Vehicle[]>(CLAVES_LOCALES_V4.VEHICLES)),
+      ordenes: delTaller(leerJsonLocal<ServiceOrder[]>(CLAVES_LOCALES_V4.ORDERS)),
+      recordatorios: delTaller(leerJsonLocal<Reminder[]>(CLAVES_LOCALES_V4.REMINDERS)),
+      horarios: delTaller(leerJsonLocal<WeeklyScheduleConfig[]>(CLAVES_LOCALES_V4.SCHEDULES)),
+      turnos: delTaller(leerJsonLocal<AppointmentSlot[]>(CLAVES_LOCALES_V4.APPOINTMENTS)).filter(
+        (t) => t.status !== 'disponible',
+      ),
+    };
+
+    const hayAlgo =
+      datos.clientes.length +
+        datos.vehiculos.length +
+        datos.ordenes.length +
+        datos.recordatorios.length +
+        datos.horarios.length +
+        datos.turnos.length +
+        datos.servicios.length >
+        0 || datos.taller !== null;
+    return hayAlgo ? datos : null;
+  }
+
+  /** Sube a Firestore lo heredado de este navegador (una sola vez). */
+  public async importarDatosLocales(): Promise<number> {
+    this.exigirAdmin();
+    const datos = this.getDatosLocalesHeredados();
+    if (!datos) return 0;
+
+    type Op = { ref: ReturnType<StorageRepository['refDoc']> | ReturnType<StorageRepository['refTaller']>; data: object };
+    const ops: Op[] = [];
+    if (datos.taller) {
+      const { id: _id, ...resto } = datos.taller;
+      ops.push({ ref: this.refTaller(), data: resto });
+    }
+    const agregar = (coleccion: string, lista: { id: string }[]) =>
+      lista.forEach((x) => ops.push({ ref: this.refDoc(coleccion, x.id), data: { ...x, workshopId: TALLER_ID } }));
+    agregar(COLECCIONES.servicios, datos.servicios);
+    agregar(COLECCIONES.clientes, datos.clientes);
+    agregar(COLECCIONES.vehiculos, datos.vehiculos);
+    agregar(COLECCIONES.ordenes, datos.ordenes);
+    agregar(COLECCIONES.recordatorios, datos.recordatorios);
+    agregar(COLECCIONES.horarios, datos.horarios);
+    agregar(COLECCIONES.turnos, datos.turnos);
+
+    // Un lote de Firestore admite hasta 500 escrituras.
+    for (let i = 0; i < ops.length; i += 450) {
+      const lote = writeBatch(db);
+      ops.slice(i, i + 450).forEach((op) => lote.set(op.ref, plano(op.data), { merge: true }));
+      await lote.commit();
+    }
+
+    try {
+      localStorage.setItem(CLAVE_IMPORTACION_HECHA, new Date().toISOString());
+    } catch {
+      /* si no se puede marcar, el botón vuelve a aparecer; el merge evita duplicados */
+    }
+    this.notificar();
+    return ops.length;
+  }
+
+  /** Oculta el aviso de importación sin subir nada. */
+  public descartarDatosLocales() {
+    try {
+      localStorage.setItem(CLAVE_IMPORTACION_HECHA, 'descartado ' + new Date().toISOString());
+    } catch {
+      /* nada */
+    }
+    this.notificar();
   }
 
   // License plate helper
@@ -629,7 +767,7 @@ class StorageRepository {
     return normalizeLicensePlate(input);
   }
 
-  // Multi-Tenant workshop context
+  // Taller (una sola instalación: workshop-vla-01)
   public getWorkshops(): Workshop[] {
     return this.workshops;
   }
@@ -640,9 +778,11 @@ class StorageRepository {
   }
 
   public updateCurrentWorkshop(data: Partial<Workshop>): Workshop {
+    this.exigirAdmin();
     const ws = this.getCurrentWorkshop();
-    Object.assign(ws, data);
-    this.persist();
+    Object.assign(ws, data, { id: TALLER_ID });
+    this.guardarTaller();
+    this.notificar();
     return ws;
   }
 
@@ -651,6 +791,7 @@ class StorageRepository {
     googleMapsUrl?: string,
     publishAddress?: boolean,
   ): Workshop {
+    this.exigirAdmin();
     const ws = this.getCurrentWorkshop();
     ws.address = address.trim();
     if (googleMapsUrl !== undefined) {
@@ -659,120 +800,31 @@ class StorageRepository {
     if (publishAddress !== undefined) {
       ws.publishAddress = publishAddress;
     }
-    this.persist();
+    this.guardarTaller();
+    this.notificar();
     return ws;
   }
 
-  public switchWorkshop(workshopId: string) {
-    if (this.workshops.some((w) => w.id === workshopId)) {
-      this.currentWorkshopId = workshopId;
-      // Auto assign appropriate user for that workshop
-      const workshopUser = INITIAL_USERS.find((u) => u.workshopId === workshopId);
-      if (workshopUser) {
-        this.currentUserUid = workshopUser.uid;
-      }
-      this.persist();
-    }
-  }
-
-  // User Profile and Roles
+  // Usuario actual: el admin logueado con Google, o un visitante sin permisos.
   public getCurrentUser(): UserProfile {
-    const found = INITIAL_USERS.find((u) => u.uid === this.currentUserUid);
-    if (found && found.workshopId === this.currentWorkshopId) {
-      return found;
-    }
-    // Fallback to first user belonging to current workshop
-    return (
-      INITIAL_USERS.find((u) => u.workshopId === this.currentWorkshopId) || {
-        uid: 'usr-fallback',
-        displayName: 'Operador del Taller',
-        email: 'staff@vlataller.com',
-        role: 'advisor',
-        workshopId: this.currentWorkshopId,
-      }
-    );
-  }
-
-  public switchUserRole(role: UserRole) {
-    const userForRole = INITIAL_USERS.find(
-      (u) => u.workshopId === this.currentWorkshopId && u.role === role,
-    );
-    if (userForRole) {
-      this.currentUserUid = userForRole.uid;
-      this.persist();
-    }
-  }
-
-  public switchUserByUid(uid: string) {
-    const user = INITIAL_USERS.find((u) => u.uid === uid);
-    if (user) {
-      this.currentUserUid = user.uid;
-      this.currentWorkshopId = user.workshopId;
-      this.persist();
-    }
-  }
-
-  // Authentication for Administrator
-  public authenticateUser(
-    usernameInput: string,
-    passwordInput: string,
-  ): { success: boolean; user?: UserProfile; message: string } {
-    const cleanUser = usernameInput.trim();
-    const cleanPass = passwordInput.trim();
-
-    // Check requested admin credentials
-    if (cleanUser.toUpperCase() === 'ADMIN' && cleanPass === 'PANCHO2026') {
-      const adminUser = INITIAL_USERS.find((u) => u.uid === 'usr-admin-vla') || {
-        uid: 'usr-admin-vla',
-        username: 'ADMIN',
-        displayName: 'ADMIN (Administrador General)',
-        email: 'admin@vlataller.com',
-        role: 'admin' as UserRole,
-        workshopId: 'workshop-vla-01',
-      };
-      this.currentUserUid = adminUser.uid;
-      this.currentWorkshopId = adminUser.workshopId;
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(
-          'vla_auth_session',
-          JSON.stringify({
-            uid: adminUser.uid,
-            username: 'ADMIN',
-            role: 'admin',
-            timestamp: Date.now(),
-          }),
-        );
-      }
-      this.persist();
+    const u = this.usuarioFirebase;
+    if (this.estadoSesion === 'admin' && u) {
       return {
-        success: true,
-        user: adminUser,
-        message: '¡Bienvenido, ADMIN! Acceso administrativo total desbloqueado.',
+        uid: u.uid,
+        email: u.email || '',
+        displayName: u.displayName || u.email || 'Administrador',
+        role: 'admin',
+        workshopId: TALLER_ID,
+        avatarUrl: u.photoURL || undefined,
       };
     }
-
     return {
-      success: false,
-      message: 'Credenciales inválidas. Verifica tu usuario y contraseña.',
+      uid: 'visitante',
+      email: '',
+      displayName: 'Visitante',
+      role: 'advisor',
+      workshopId: TALLER_ID,
     };
-  }
-
-  public logoutUser(): void {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('vla_auth_session');
-    }
-    const advisor = INITIAL_USERS.find(
-      (u) => u.workshopId === this.currentWorkshopId && u.role === 'advisor',
-    );
-    if (advisor) {
-      this.currentUserUid = advisor.uid;
-    }
-    this.persist();
-  }
-
-  public isUserAuthenticatedAsAdmin(): boolean {
-    const user = this.getCurrentUser();
-    return user.role === 'admin' && (user.username === 'ADMIN' || user.uid === 'usr-admin-vla');
   }
 
   // Security Check Helper: strictly enforces workshop isolation
@@ -854,6 +906,7 @@ class StorageRepository {
     const currentUser = this.getCurrentUser();
     // Role check: Only admin and advisor can register clients and vehicles
     if (currentUser.role === 'technician') {
+    this.exigirAdmin();
       throw new Error(
         'Permiso denegado: El rol de técnico no tiene autorización para registrar nuevos clientes y vehículos. Solicite a un Asesor o Administrador.',
       );
@@ -908,7 +961,9 @@ class StorageRepository {
 
     this.clients.push(newClient);
     this.vehicles.push(newVehicle);
-    this.persist();
+    this.guardarDoc(COLECCIONES.clientes, newClient, 'el cliente');
+    this.guardarDoc(COLECCIONES.vehiculos, newVehicle, 'el vehículo');
+    this.notificar();
 
     return { client: newClient, vehicle: newVehicle };
   }
@@ -920,6 +975,7 @@ class StorageRepository {
       'id' | 'orderNumber' | 'workshopId' | 'createdAt' | 'updatedAt' | 'statusHistory'
     >,
   ): ServiceOrder {
+    this.exigirAdmin();
     const currentUser = this.getCurrentUser();
     // Role check: Only admin and advisor can initiate service orders
     if (currentUser.role === 'technician') {
@@ -968,7 +1024,9 @@ class StorageRepository {
       vehicle.updatedAt = now;
     }
 
-    this.persist();
+    this.guardarDoc(COLECCIONES.ordenes, newOrder, 'la orden');
+    if (vehicle) this.guardarDoc(COLECCIONES.vehiculos, vehicle, 'el vehículo');
+    this.notificar();
     return newOrder;
   }
 
@@ -978,6 +1036,7 @@ class StorageRepository {
     updates: Partial<ServiceOrder>,
     note?: string,
   ): ServiceOrder {
+    this.exigirAdmin();
     const order = this.orders.find(
       (o) => o.workshopId === this.currentWorkshopId && o.id === orderId,
     );
@@ -1039,7 +1098,10 @@ class StorageRepository {
       }
     }
 
-    this.persist();
+    this.guardarDoc(COLECCIONES.ordenes, order, 'la orden');
+    const vehiculoOrden = this.vehicles.find((v) => v.id === order.vehicleId);
+    if (vehiculoOrden && updates.exitMileage) this.guardarDoc(COLECCIONES.vehiculos, vehiculoOrden, 'el vehículo');
+    this.notificar();
     return order;
   }
 
@@ -1268,6 +1330,7 @@ class StorageRepository {
   public createReminder(
     data: Omit<Reminder, 'id' | 'workshopId' | 'createdAt'>,
   ): Reminder {
+    this.exigirAdmin();
     const now = new Date().toISOString();
     const newRem: Reminder = {
       ...data,
@@ -1276,17 +1339,20 @@ class StorageRepository {
       createdAt: now,
     };
     this.reminders.unshift(newRem);
-    this.persist();
+    this.guardarDoc(COLECCIONES.recordatorios, newRem, 'el recordatorio');
+    this.notificar();
     return newRem;
   }
 
   public toggleReminder(id: string): Reminder | null {
+    this.exigirAdmin();
     const rem = this.reminders.find(
       (r) => r.workshopId === this.currentWorkshopId && r.id === id,
     );
     if (!rem) return null;
     rem.completed = !rem.completed;
-    this.persist();
+    this.guardarDoc(COLECCIONES.recordatorios, rem, 'el recordatorio');
+    this.notificar();
     return rem;
   }
 
@@ -1299,6 +1365,7 @@ class StorageRepository {
   public createWorkshopService(
     data: Omit<WorkshopService, 'id' | 'workshopId' | 'createdAt' | 'updatedAt'>,
   ): WorkshopService {
+    this.exigirAdmin();
     const currentUser = this.getCurrentUser();
     if (currentUser.role !== 'admin') {
       throw new Error('Permiso denegado: Únicamente el usuario con rol Administrador puede dar de alta nuevos servicios en el catálogo.');
@@ -1314,7 +1381,8 @@ class StorageRepository {
     };
 
     this.services.push(newService);
-    this.persist();
+    this.guardarDoc(COLECCIONES.servicios, newService, 'el servicio');
+    this.notificar();
     return newService;
   }
 
@@ -1322,6 +1390,7 @@ class StorageRepository {
     id: string,
     data: Partial<Omit<WorkshopService, 'id' | 'workshopId' | 'createdAt'>>,
   ): WorkshopService {
+    this.exigirAdmin();
     const currentUser = this.getCurrentUser();
     if (currentUser.role !== 'admin') {
       throw new Error('Permiso denegado: Únicamente el Administrador puede modificar los servicios del catálogo.');
@@ -1340,11 +1409,13 @@ class StorageRepository {
       updatedAt: new Date().toISOString(),
     };
 
-    this.persist();
+    this.guardarDoc(COLECCIONES.servicios, this.services[idx], 'el servicio');
+    this.notificar();
     return this.services[idx];
   }
 
   public deleteWorkshopService(id: string): boolean {
+    this.exigirAdmin();
     const currentUser = this.getCurrentUser();
     if (currentUser.role !== 'admin') {
       throw new Error('Permiso denegado: Únicamente el Administrador puede eliminar servicios del catálogo.');
@@ -1356,7 +1427,8 @@ class StorageRepository {
     );
 
     if (this.services.length !== prevLength) {
-      this.persist();
+      this.borrarDoc(COLECCIONES.servicios, id, 'la baja del servicio');
+      this.notificar();
       return true;
     }
     return false;
@@ -1391,6 +1463,7 @@ class StorageRepository {
   public updateWeeklySchedule(
     config: Partial<WeeklyScheduleConfig> & { weekStartDate: string },
   ): WeeklyScheduleConfig {
+    this.exigirAdmin();
     const currentUser = this.getCurrentUser();
     if (currentUser.role !== 'admin') {
       throw new Error('Permiso denegado: Solo el Administrador puede configurar la disponibilidad y turnos del taller.');
@@ -1408,7 +1481,8 @@ class StorageRepository {
         ...config,
         updatedAt: now,
       };
-      this.persist();
+      this.guardarDoc(COLECCIONES.horarios, this.schedules[existingIdx], 'los horarios');
+      this.notificar();
       return this.schedules[existingIdx];
     } else {
       const newConfig: WeeklyScheduleConfig = {
@@ -1419,7 +1493,8 @@ class StorageRepository {
         updatedAt: now,
       };
       this.schedules.push(newConfig);
-      this.persist();
+      this.guardarDoc(COLECCIONES.horarios, newConfig, 'los horarios');
+      this.notificar();
       return newConfig;
     }
   }
@@ -1434,6 +1509,7 @@ class StorageRepository {
     pattern: 'tarde' | 'manana' | 'completo',
     weekStartDate?: string,
   ): WeeklyScheduleConfig {
+    this.exigirAdmin();
     const currentUser = this.getCurrentUser();
     if (currentUser.role !== 'admin') {
       throw new Error('Permiso denegado: Solo el Administrador puede aplicar patrones de turno.');
@@ -1556,6 +1632,7 @@ class StorageRepository {
   public bookAppointment(
     data: Omit<AppointmentSlot, 'id' | 'workshopId' | 'createdAt'>,
   ): AppointmentSlot {
+    this.exigirAdmin();
     const now = new Date().toISOString();
     const newApt: AppointmentSlot = {
       ...data,
@@ -1574,24 +1651,30 @@ class StorageRepository {
     };
 
     // Remove any existing placeholder for same date & time
-    this.appointments = this.appointments.filter(
-      (a) => !(a.workshopId === this.currentWorkshopId && a.date === data.date && a.startTime === data.startTime),
-    );
+    const mismoHorario = (a: AppointmentSlot) =>
+      a.workshopId === this.currentWorkshopId && a.date === data.date && a.startTime === data.startTime;
+    const reemplazados = this.appointments.filter(mismoHorario);
+    this.appointments = this.appointments.filter((a) => !mismoHorario(a));
 
     this.appointments.push(newApt);
     this.gcalStatus.syncedEventsCount += 1;
     this.gcalStatus.lastSyncTimestamp = now;
-    this.persist();
+    this.guardarDoc(COLECCIONES.turnos, newApt, 'el turno');
+    reemplazados.forEach((a) => this.borrarDoc(COLECCIONES.turnos, a.id, 'el turno anterior'));
+    this.guardarGcal();
+    this.notificar();
     return newApt;
   }
 
   public cancelAppointment(id: string): boolean {
+    this.exigirAdmin();
     const apt = this.appointments.find(
       (a) => a.id === id && a.workshopId === this.currentWorkshopId,
     );
     if (!apt) return false;
     apt.status = 'cancelado';
-    this.persist();
+    this.guardarDoc(COLECCIONES.turnos, apt, 'el turno');
+    this.notificar();
     return true;
   }
 
@@ -1602,9 +1685,11 @@ class StorageRepository {
   }
 
   public toggleGoogleCalendarSync(enabled: boolean): GoogleCalendarSyncStatus {
+    this.exigirAdmin();
     this.gcalStatus.connected = enabled;
     this.gcalStatus.lastSyncTimestamp = new Date().toISOString();
-    this.persist();
+    this.guardarGcal();
+    this.notificar();
     return this.gcalStatus;
   }
 

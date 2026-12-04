@@ -2,7 +2,6 @@ export type UserRole = 'admin' | 'advisor' | 'technician';
 
 export interface UserProfile {
   uid: string;
-  username?: string;
   email: string;
   displayName: string;
   role: UserRole;

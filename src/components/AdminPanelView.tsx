@@ -29,6 +29,7 @@ import {
   Pencil,
 } from 'lucide-react';
 import { AnalyticsDashboardWidget } from './AnalyticsDashboardWidget';
+import { DatosDelSistema } from './DatosDelSistema';
 import {
   AppointmentSlot,
   DailyTimeRange,
@@ -45,16 +46,15 @@ import {
 
 interface AdminPanelViewProps {
   currentUser: UserProfile;
-  onSwitchRole: (role: 'admin' | 'advisor' | 'technician') => void;
+  /** Cambia cada vez que llegan datos nuevos de Firestore (otro dispositivo, etc.). */
+  dataVersion: number;
   onNavigateToReception?: () => void;
-  onOpenAdminLogin?: () => void;
 }
 
 export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   currentUser,
-  onSwitchRole,
+  dataVersion,
   onNavigateToReception,
-  onOpenAdminLogin,
 }) => {
   const [activeTab, setActiveTab] = useState<'services' | 'schedules' | 'gcalendar' | 'location' | 'analytics'>('services');
   const currentWorkshop = storageRepository.getCurrentWorkshop();
@@ -167,7 +167,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
   useEffect(() => {
     reloadData();
-  }, [selectedSimDate]);
+  }, [selectedSimDate, dataVersion]);
 
   const isAdmin = currentUser.role === 'admin';
 
@@ -440,47 +440,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         </div>
       )}
 
-      {/* Access Gate: Role Check Notice */}
-      {!isAdmin && (
-        <div className="mb-8 p-5 rounded-3xl bg-gradient-to-r from-[#F21616]/20 via-[#1A1C20] to-[#0D0D0D] border border-[#F21616]/40 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[0_10px_30px_rgba(242,22,22,0.15)]">
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-[#F21616]/20 border border-[#F21616]/40 flex items-center justify-center text-[#F21616]">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-[#F4F7F8] flex items-center gap-2">
-                Acceso Exclusivo de Administrador
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#F21616]/20 text-[#F21616] border border-[#F21616]/30">
-                  Solo Lectura (Rol: {currentUser.role.toUpperCase()})
-                </span>
-              </h4>
-              <p className="text-xs text-[#9AA8B6] mt-0.5">
-                Para editar el catálogo, horarios y Google Calendar, inicia sesión con tu cuenta autorizada de Administrador.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2.5 w-full sm:w-auto">
-            {onOpenAdminLogin && (
-              <button
-                id="btn-admin-gate-login"
-                type="button"
-                onClick={onOpenAdminLogin}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#F21616] to-[#F27D16] text-white font-bold text-xs shadow-lg hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <KeyRound className="w-4 h-4" />
-                <span>Ingresar como Administrador</span>
-              </button>
-            )}
-            <button
-              onClick={() => onSwitchRole('admin')}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.12] border border-white/[0.1] text-[#F4F7F8] font-bold text-xs active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#00CCF2]" />
-              <span>Conmutar Rol Admin</span>
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Puesta en marcha: carga inicial y migración de datos locales */}
+      {isAdmin && <DatosDelSistema />}
 
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-6 border-b border-white/[0.08]">

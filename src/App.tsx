@@ -234,7 +234,7 @@ export default function App() {
       </main>
 
       {/* Floating WhatsApp Bubble & Quick Turno CTA */}
-      <WhatsAppWidget />
+      {currentView === 'landing' && <WhatsAppWidget />}
 
       {/* Admin Authentication Modal */}
       <AdminLoginModal

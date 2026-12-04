@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ShieldCheck,
   FileText,
@@ -27,6 +27,7 @@ import {
 } from '../services/storageRepository';
 import { WHATSAPP_CONFIG } from '../utils/whatsapp';
 import type { ServiceCategory } from '../types';
+import { ConsultaHistorial } from './ConsultaHistorial';
 import './PublicLandingView.css';
 
 // Página de citas de Google Calendar del taller (opción A, Lucas 2026-12-03)
@@ -37,6 +38,58 @@ interface PublicLandingViewProps {
 }
 
 const foto = (nombre: string) => `/landing/${nombre}.jpg`;
+
+/* Video del hero: Pexels (licencia libre), video 20693184, 1280x720, 20 s, sin audio. */
+const HERO_VIDEO = '/landing/hero-taller-capot.mp4';
+const HERO_POSTER = '/landing/hero-taller-capot-poster.jpg';
+
+const prefiereMenosMovimiento = () =>
+  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** Video de fondo en loop, mudo. Con "reducir movimiento" queda solo el póster. */
+const HeroVideo: React.FC = () => {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [quieto, setQuieto] = useState(prefiereMenosMovimiento);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!mq) return;
+    const alCambiar = () => setQuieto(mq.matches);
+    mq.addEventListener?.('change', alCambiar);
+    return () => mq.removeEventListener?.('change', alCambiar);
+  }, []);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || quieto) return;
+    // React no escribe el atributo `muted`: se fuerza la propiedad para que el autoplay no se bloquee.
+    v.muted = true;
+    v.play().catch(() => {
+      /* si el navegador no deja reproducir, queda el póster */
+    });
+  }, [quieto]);
+
+  return (
+    <>
+      <div className="a-ph" style={{ backgroundImage: `url(${HERO_POSTER})` }} role="img" aria-label="Mecánico revisando el motor de un auto con el capot abierto" />
+      {!quieto && (
+        <video
+          ref={ref}
+          className="a-vid"
+          src={HERO_VIDEO}
+          poster={HERO_POSTER}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          aria-hidden="true"
+          tabIndex={-1}
+        />
+      )}
+    </>
+  );
+};
 
 const ICONO_POR_CATEGORIA: Record<ServiceCategory, LucideIcon> = {
   mantenimiento: Droplet,
@@ -111,16 +164,11 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
     .filter(Boolean);
   const ciudad = isAddressPublished ? ciudadDesdeDireccion(workshop.address) : '';
 
-  const handleHistorial = (e: React.FormEvent) => {
-    e.preventDefault();
-    onEnterApp();
-  };
-
   return (
     <div className="vla-a" id="public-landing-page">
       {/* ---------- HERO ---------- */}
       <section className="a-hero">
-        <div className="a-ph" style={{ backgroundImage: `url(${foto('hero-taller')})` }} role="img" aria-label="Auto blanco sobre el elevador del taller" />
+        <HeroVideo />
         <div className="a-tag">
           {ciudad && (
             <>
@@ -157,10 +205,6 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
             </a>
           </div>
           <div className="a-trust">
-            <div>
-              <span className="a-ic"><ShieldCheck /></span>
-              <span>Garantía<br />por escrito</span>
-            </div>
             <div>
               <span className="a-ic"><CalendarDays /></span>
               <span>Turno<br />online</span>
@@ -298,13 +342,7 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
               <span>Qué se cambió, con qué repuesto y cuándo toca el próximo service.</span>
             </div>
           </div>
-          <form className="a-form" onSubmit={handleHistorial}>
-            <input className="a-in" type="text" name="patente" placeholder="Patente · AB 123 CD" aria-label="Patente" autoComplete="off" />
-            <input className="a-in" type="text" name="dni" inputMode="numeric" placeholder="DNI del titular" aria-label="DNI del titular" autoComplete="off" />
-            <button id="btn-landing-enter-app" type="submit" className="a-btn or">
-              Ver <ArrowRight />
-            </button>
-          </form>
+          <ConsultaHistorial />
         </div>
       </section>
 

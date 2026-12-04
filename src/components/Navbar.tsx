@@ -88,6 +88,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 Sacar turno
               </a>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('dashboard')}
+                  id="nav-ir-panel"
+                  className="px-4 sm:px-5 py-2.5 rounded-full bg-[#00CCF2] text-[#0D0D0D] text-xs sm:text-sm font-bold uppercase tracking-wide shadow-[0_8px_24px_rgba(0,204,242,0.3)] hover:brightness-110 transition"
+                >
+                  Panel
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onOpenAdminLogin}

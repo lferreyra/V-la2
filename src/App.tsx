@@ -94,6 +94,7 @@ export default function App() {
   useEffect(() => {
     if (estadoPrevio !== 'admin' && estadoSesion === 'admin' && estadoPrevio !== 'cargando') {
       showToast(`Sesión iniciada: ${currentUser.email}`);
+      setCurrentView('dashboard');
     }
     if (estadoPrevio === 'admin' && estadoSesion === 'anonimo') {
       showToast('Sesión cerrada.');

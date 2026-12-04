@@ -1379,33 +1379,8 @@ class StorageRepository {
       months.push({ key, label, year: d.getFullYear(), month: d.getMonth() });
     }
 
-    // Benchmark baseline metrics per month calibrated for the workshop with natural seasonality and growth
-    const baselineMonthly: Record<string, { volume: number; revenue: number }> = {
-      '2025-04': { volume: 24, revenue: 3850000 },
-      '2025-05': { volume: 28, revenue: 4620000 },
-      '2025-06': { volume: 31, revenue: 5100000 },
-      '2025-07': { volume: 38, revenue: 6450000 },
-      '2025-08': { volume: 35, revenue: 5980000 },
-      '2025-09': { volume: 36, revenue: 6250000 },
-      '2025-10': { volume: 39, revenue: 6840000 },
-      '2025-11': { volume: 42, revenue: 7420000 },
-      '2025-12': { volume: 48, revenue: 8960000 },
-      '2026-01': { volume: 33, revenue: 5850000 },
-      '2026-02': { volume: 30, revenue: 5400000 },
-      '2026-03': { volume: 37, revenue: 6720000 },
-      '2026-04': { volume: 40, revenue: 7350000 },
-      '2026-05': { volume: 43, revenue: 7980000 },
-      '2026-06': { volume: 41, revenue: 7650000 },
-      '2026-07': { volume: 46, revenue: 8740000 },
-      '2026-08': { volume: 44, revenue: 8320000 },
-      '2026-09': { volume: 47, revenue: 9150000 },
-    };
-
-    const monthlySeries: MonthlyMetric[] = months.map((m, idx) => {
-      const base = baselineMonthly[m.key] || {
-        volume: 25 + Math.round((idx % 5) * 4) + (idx > 6 ? 8 : 0),
-        revenue: (25 + Math.round((idx % 5) * 4) + (idx > 6 ? 8 : 0)) * 175000,
-      };
+    // Solo datos reales: órdenes cargadas en el taller (sin cifras de ejemplo).
+    const monthlySeries: MonthlyMetric[] = months.map((m) => {
 
       const matchingLiveOrders = workshopOrders.filter((ord) => {
         const dStr = ord.entryDate || ord.createdAt;
@@ -1413,12 +1388,12 @@ class StorageRepository {
       });
 
       const liveRevenue = matchingLiveOrders.reduce((sum, ord) => {
-        return sum + (ord.totalAmount || 185000);
+        return sum + (ord.totalAmount || 0);
       }, 0);
 
-      const totalVolume = base.volume + matchingLiveOrders.length;
-      const totalRev = base.revenue + liveRevenue;
-      const avgTicket = Math.round(totalRev / (totalVolume || 1));
+      const totalVolume = matchingLiveOrders.length;
+      const totalRev = liveRevenue;
+      const avgTicket = totalVolume > 0 ? Math.round(totalRev / totalVolume) : 0;
 
       return {
         monthKey: m.key,
@@ -1431,7 +1406,7 @@ class StorageRepository {
 
     const totalRevenue = monthlySeries.reduce((acc, curr) => acc + curr.revenue, 0);
     const totalServiceVolume = monthlySeries.reduce((acc, curr) => acc + curr.serviceVolume, 0);
-    const averageTicket = Math.round(totalRevenue / (totalServiceVolume || 1));
+    const averageTicket = totalServiceVolume > 0 ? Math.round(totalRevenue / totalServiceVolume) : 0;
 
     // Vehicle Makes & Models Breakdown
     const makeCounts: Record<string, number> = {};
@@ -1452,7 +1427,6 @@ class StorageRepository {
         };
       }
       modelStatsMap[modelKey].count += 1;
-      modelStatsMap[modelKey].revenue += (veh.currentMileage > 50000 ? 245000 : 165000);
     });
 
     workshopOrders.forEach((ord) => {
@@ -1466,7 +1440,7 @@ class StorageRepository {
           modelStatsMap[modelKey] = { model, make, count: 0, revenue: 0 };
         }
         modelStatsMap[modelKey].count += 1;
-        modelStatsMap[modelKey].revenue += (ord.totalAmount || 185000);
+        modelStatsMap[modelKey].revenue += (ord.totalAmount || 0);
       }
     });
 

@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function esAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in ['vla.tallermecanico@gmail.com', 'lucas.ferreyra@gmail.com'];
+    }
+    match /talleres/{tallerId} {
+      allow read: if true;
+      allow write: if esAdmin();
+      match /servicios/{servicioId} {
+        allow read: if true;
+        allow write: if esAdmin();
+      }
+      match /{coleccion}/{docId} {
+        allow read, write: if esAdmin();
+      }
+    }
+  }
+}

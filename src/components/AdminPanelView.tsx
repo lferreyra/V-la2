@@ -29,6 +29,7 @@ import {
   Pencil,
 } from 'lucide-react';
 import { AnalyticsDashboardWidget } from './AnalyticsDashboardWidget';
+import { TURNOS_URL } from './PublicLandingView';
 import { DatosDelSistema } from './DatosDelSistema';
 import {
   AppointmentSlot,
@@ -498,7 +499,6 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           >
             <Calendar className="w-3.5 h-3.5 shrink-0" />
             <span>Google Calendar</span>
-            <span className="w-2 h-2 rounded-full bg-[#00CCF2] animate-pulse shrink-0" />
           </button>
 
           <button
@@ -983,182 +983,38 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
       {/* ================= TAB 3: GOOGLE CALENDAR EVALUATION & ARCHITECTURE ================= */}
       {activeTab === 'gcalendar' && (
-        <div className="space-y-8">
-          {/* Executive Evaluation Summary Card */}
+        <div className="space-y-6" id="admin-turnos-google">
           <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-[#00CCF2]/30 bg-gradient-to-br from-[#12161A] via-[#101214] to-[#0D0D0D]">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-white/[0.08]">
-              <div>
-                <span className="text-[10px] font-mono font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-[#00CCF2]/20 text-[#00CCF2] border border-[#00CCF2]/30">
-                  EVALUACIÓN DE FACTIBILIDAD TÉCNICA
-                </span>
-                <h2 className="text-xl sm:text-2xl font-black text-[#F4F7F8] mt-2.5">
-                  Conexión Bidireccional con Google Calendar
-                </h2>
-                <p className="text-xs sm:text-sm text-[#9AA8B6] mt-1.5 max-w-3xl leading-relaxed">
-                  Integración entre los horarios definidos por el administrador (turnos de 14:00 a 20:00 o de 08:00 a 12:00) y el calendario de Google Workspace de <strong>V-LA Taller Mecánico</strong>.
-                </p>
-              </div>
-
-              {/* Status Indicator */}
-              <div className="p-4 rounded-2xl bg-[#1A1C20] border border-white/10 flex items-center gap-4 self-start md:self-auto">
-                <div className="w-3 h-3 rounded-full bg-[#00CCF2] animate-ping" />
-                <div>
-                  <span className="text-[10px] uppercase tracking-wider text-[#9AA8B6] block">
-                    Estado del Conector
-                  </span>
-                  <strong className="text-xs text-[#F4F7F8]">
-                    {gcalStatus.connected ? 'Sincronización Lista' : 'Desconectado'}
-                  </strong>
-                </div>
-              </div>
+            <span className="inline-flex px-3 py-1 rounded-full border border-[#25D366]/40 bg-[#25D366]/10 text-[#25D366] text-[11px] font-mono font-bold uppercase tracking-widest">
+              Activo
+            </span>
+            <h3 className="mt-4 text-2xl sm:text-3xl font-extrabold text-[#F4F7F8]">Turnos online con Google Calendar</h3>
+            <p className="mt-3 text-sm text-[#9AA8B6] leading-relaxed max-w-2xl">
+              Los clientes reservan desde la web en la página de citas de Google del taller. Cada turno queda agendado
+              solo en el Google Calendar de la cuenta del taller, con los horarios que definas ahí. No hace falta
+              conectar nada más.
+            </p>
+            <div className="mt-6 flex flex-col sm:flex-row gap-3">
+              <a
+                href={TURNOS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#F27D16] to-[#F25116] text-white text-xs font-bold uppercase tracking-wide text-center"
+              >
+                Ver la página de reservas
+              </a>
+              <a
+                href="https://calendar.google.com/calendar/u/0/r"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-3 rounded-xl border border-[#00CCF2]/45 text-[#00CCF2] bg-[#00CCF2]/5 text-xs font-bold uppercase tracking-wide text-center"
+              >
+                Abrir Google Calendar
+              </a>
             </div>
-
-            {/* Architecture Pillars */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
-              <div className="p-5 rounded-2xl bg-[#16181D] border border-white/[0.06]">
-                <div className="w-8 h-8 rounded-xl bg-[#00CCF2]/20 text-[#00CCF2] flex items-center justify-center mb-3">
-                  <Calendar className="w-4 h-4" />
-                </div>
-                <h4 className="text-sm font-bold text-[#F4F7F8] mb-1">
-                  1. Sincronización Automática
-                </h4>
-                <p className="text-xs text-[#9AA8B6] leading-relaxed">
-                  Cada vez que un asesor o el admin agenda un turno, el evento se programa directamente en la cuenta oficial del taller con la matrícula en el título para visibilidad instantánea.
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-[#16181D] border border-white/[0.06]">
-                <div className="w-8 h-8 rounded-xl bg-[#F27D16]/20 text-[#F27D16] flex items-center justify-center mb-3">
-                  <Sparkles className="w-4 h-4" />
-                </div>
-                <h4 className="text-sm font-bold text-[#F4F7F8] mb-1">
-                  2. Invitación & Recordatorio al Cliente
-                </h4>
-                <p className="text-xs text-[#9AA8B6] leading-relaxed">
-                  Google Calendar envía una notificación al email y smartphone del cliente con recordatorios automáticos 24h y 2h antes, reduciendo ausencias injustificadas a cero.
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-[#16181D] border border-white/[0.06]">
-                <div className="w-8 h-8 rounded-xl bg-[#F21616]/20 text-[#F21616] flex items-center justify-center mb-3">
-                  <Clock className="w-4 h-4" />
-                </div>
-                <h4 className="text-sm font-bold text-[#F4F7F8] mb-1">
-                  3. Bloqueo de Disponibilidad
-                </h4>
-                <p className="text-xs text-[#9AA8B6] leading-relaxed">
-                  Si el taller cambia de semana (de 14 a 20 a 8 a 12), los slots libres se actualizan automáticamente y no permiten citas fuera del horario del taller.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Operational Test Actions */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Live Calendar Settings */}
-            <div className="glass-panel p-6 rounded-3xl border border-white/[0.08]">
-              <h3 className="text-base font-bold text-[#F4F7F8] mb-4 flex items-center gap-2">
-                <Settings className="w-4 h-4 text-[#00CCF2]" />
-                Parámetros de Calendario Google
-              </h3>
-
-              <div className="space-y-3.5 text-xs">
-                <div>
-                  <span className="text-[#9AA8B6] block mb-1">Calendario de Destino:</span>
-                  <input
-                    type="text"
-                    readOnly
-                    value={gcalStatus.calendarName}
-                    className="w-full px-3 py-2 rounded-xl bg-[#1A1C20] border border-white/10 text-[#F4F7F8] font-medium"
-                  />
-                </div>
-
-                <div>
-                  <span className="text-[#9AA8B6] block mb-1">Email de la Cuenta:</span>
-                  <input
-                    type="text"
-                    readOnly
-                    value={gcalStatus.accountEmail}
-                    className="w-full px-3 py-2 rounded-xl bg-[#1A1C20] border border-white/10 text-[#F4F7F8] font-mono"
-                  />
-                </div>
-
-                <div>
-                  <span className="text-[#9AA8B6] block mb-1">Ubicación de Cita (Google Maps):</span>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={currentWorkshop.googleMapsUrl || 'Enlace verificado'}
-                      className="w-full px-3 py-2 rounded-xl bg-[#1A1C20] border border-white/10 text-[#00CCF2] font-mono text-[11px] truncate"
-                    />
-                    {currentWorkshop.googleMapsUrl && (
-                      <a
-                        href={currentWorkshop.googleMapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 rounded-xl bg-[#00CCF2]/15 text-[#00CCF2] border border-[#00CCF2]/30 hover:bg-[#00CCF2]/25 shrink-0 transition-all"
-                        title="Abrir mapa del taller"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-
-                <div className="pt-2 flex items-center justify-between text-[#9AA8B6]">
-                  <span>Eventos sincronizados:</span>
-                  <span className="font-mono font-bold text-[#00CCF2]">
-                    {gcalStatus.syncedEventsCount} citas
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Export & Test Intent */}
-            <div className="glass-panel p-6 rounded-3xl border border-white/[0.08] flex flex-col justify-between">
-              <div>
-                <h3 className="text-base font-bold text-[#F4F7F8] mb-2 flex items-center gap-2">
-                  <Download className="w-4 h-4 text-[#F27D16]" />
-                  Descarga y Exportación Universal
-                </h3>
-                <p className="text-xs text-[#9AA8B6] leading-relaxed">
-                  Además de la API, el sistema genera de forma nativa ficheros de calendario <strong>.ics</strong> compatibles con Google Calendar, Apple Calendar en iPhone/Mac y Microsoft Outlook.
-                </p>
-              </div>
-
-              <div className="pt-4 space-y-2.5">
-                <button
-                  onClick={() => {
-                    const sampleSlot = storageRepository.getAppointments()[0] || simulatedSlots[0];
-                    if (sampleSlot) {
-                      handleDownloadICS(sampleSlot);
-                    } else {
-                      showToast('No hay turnos disponibles para generar archivo muestra.');
-                    }
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-[#1A1C20] hover:bg-[#22252B] border border-white/10 text-xs font-bold text-[#F4F7F8] flex items-center justify-center gap-2 transition-colors"
-                >
-                  <Download className="w-4 h-4 text-[#00CCF2]" />
-                  Descargar Cita Muestra (.ics)
-                </button>
-
-                <button
-                  onClick={() => {
-                    const sampleSlot = storageRepository.getAppointments()[0] || simulatedSlots[0];
-                    if (sampleSlot) {
-                      handleOpenGoogleCalendar(sampleSlot);
-                    } else {
-                      showToast('No hay citas registradas.');
-                    }
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#00CCF2] to-[#087E91] text-[#0D0D0D] text-xs font-bold flex items-center justify-center gap-2 shadow-lg transition-all"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  Abrir Web Intent Oficial de Google Calendar
-                </button>
-              </div>
-            </div>
+            <p className="mt-5 text-xs text-[#7D8A96]">
+              Para cambiar días u horarios disponibles: en Google Calendar, abrí la «Agenda de citas» del taller y editá su disponibilidad.
+            </p>
           </div>
         </div>
       )}

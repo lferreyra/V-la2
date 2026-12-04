@@ -372,3 +372,23 @@
   .vla-a .a-plate { font-size: 19px; letter-spacing: 2px; }
   .vla-a .a-reshd b { font-size: 19px; }
 }
+
+/* ---------- Secciones intercaladas: oscuro / claro / oscuro / claro / oscuro (Lucas 2026-12-04) ----------
+   Hero oscuro · Servicios claro · Turnos oscuro · Historial CLARO · Ubicación oscuro */
+.vla-a .a-cta { background: var(--a-light); color: var(--a-ink); }
+.vla-a .a-cta::after {
+  background: linear-gradient(90deg, #f3f6f8 34%, rgba(243,246,248,.86) 58%, rgba(243,246,248,.35) 85%, rgba(243,246,248,.15));
+}
+.vla-a .a-cta .a-eye { color: #55606b; }
+.vla-a .a-cta .a-box { background: rgba(255,255,255,.78); border-color: rgba(242,125,22,.55); box-shadow: 0 18px 40px -24px rgba(13,13,13,.35); }
+.vla-a .a-cta .a-box b { color: var(--a-ink); }
+.vla-a .a-cta .a-box span:not(.a-ic) { color: #55606b; }
+#public-landing-page .a-cta .a-form input.a-in { background: #fff; border-color: rgba(13,13,13,.16); color: var(--a-ink); }
+#public-landing-page .a-cta .a-form input.a-in::placeholder { color: #7d8a96; }
+.vla-a .a-cta .a-formnota { color: #55606b; }
+.vla-a .a-cta .a-formerr { color: #c2410c; }
+.vla-a .a-cta .a-res { color: #f4f7f8; }
+.vla-a .a-loc { border-top: 0; }
+@media (max-width: 700px) {
+  .vla-a .a-cta::after { background: linear-gradient(0deg, #f3f6f8 52%, rgba(243,246,248,.88) 72%, rgba(243,246,248,.55)); }
+}

@@ -22,7 +22,6 @@ import {
 } from 'lucide-react';
 import {
   storageRepository,
-  formatARS,
   OFFICIAL_WORKSHOP_MAPS_URL,
 } from '../services/storageRepository';
 import { WHATSAPP_CONFIG } from '../utils/whatsapp';
@@ -131,13 +130,10 @@ const SERVICIOS_RESPALDO: ServicioLanding[] = [
   { id: 'fb-6', category: 'itv', name: 'Revisión pre-VTV', description: 'Gases, frenos, tren delantero y luces', basePrice: 55000, estimatedDurationMinutes: 45 },
 ];
 
-const tienePrecio = (s: ServicioLanding) => typeof s.basePrice === 'number' && s.basePrice > 0;
 
 const linkServicio = (s: ServicioLanding) =>
   WHATSAPP_CONFIG.createCustomUrl(
-    tienePrecio(s)
-      ? `Hola V-LA, quiero solicitar un turno para "${s.name}" (${formatARS(s.basePrice)}), ¿qué disponibilidad tienen?`
-      : `Hola V-LA, quiero solicitar un turno y consultar presupuesto para "${s.name}", ¿qué disponibilidad tienen?`,
+    `Hola V-LA, quiero solicitar un turno y consultar presupuesto para "${s.name}", ¿qué disponibilidad tienen?`,
   );
 
 /* "V-LA Taller Mecánico, Córdoba, Argentina" -> "Córdoba · Argentina" */
@@ -230,7 +226,7 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
               </h2>
             </div>
             <p>
-              Precios finales publicados en pesos. Si aparece otra pieza para cambiar, te avisamos antes y decidís vos.
+              Te pasamos el presupuesto antes de empezar. Si aparece otra pieza para cambiar, te avisamos antes y decidís vos.
             </p>
           </div>
 
@@ -252,7 +248,7 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
                   <h3>{s.name}</h3>
                   <p>{s.description}</p>
                   <div className="a-row">
-                    <b className="a-price">{tienePrecio(s) ? formatARS(s.basePrice) : 'A consultar'}</b>
+                    <b className="a-price">Consultar</b>
                     <span>{s.estimatedDurationMinutes || 60} min</span>
                   </div>
                 </a>
@@ -274,7 +270,7 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({ onEnterApp
                     {s.name}
                     <small>{s.description}</small>
                   </div>
-                  <b className="a-price">{tienePrecio(s) ? formatARS(s.basePrice) : 'A consultar'}</b>
+                  <b className="a-price">Consultar</b>
                 </a>
               ))}
             </div>

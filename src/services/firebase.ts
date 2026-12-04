@@ -9,6 +9,8 @@ import {
   GoogleAuthProvider,
   getAuth,
   getRedirectResult,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -41,15 +43,37 @@ proveedorGoogle.setCustomParameters({ prompt: 'select_account' });
 export const TALLER_ID = 'workshop-vla-01';
 
 /**
- * Cuentas de Google con acceso de administrador.
+ * Cuentas (email + contraseña o Google) con acceso de administrador.
  * DEBE coincidir con la lista de esAdmin() en firestore.vla.rules: las reglas
  * son las que protegen los datos; esta copia solo sirve para avisar en la UI.
  */
 export const ADMIN_EMAILS = ['vla.tallermecanico@gmail.com', 'lucas.ferreyra@gmail.com'];
 
-export function esUsuarioAdmin(user: User | null): boolean {
-  if (!user || !user.email || !user.emailVerified) return false;
-  return ADMIN_EMAILS.includes(user.email.toLowerCase());
+/**
+ * Mismo criterio que esAdmin() en las reglas: email en la lista y, o bien email
+ * verificado (Google), o bien sesión iniciada con email y contraseña (las cuentas
+ * creadas a mano en la consola tienen email_verified = false).
+ */
+export async function esUsuarioAdmin(user: User | null): Promise<boolean> {
+  if (!user || !user.email) return false;
+  if (!ADMIN_EMAILS.includes(user.email.toLowerCase())) return false;
+  if (user.emailVerified) return true;
+  try {
+    const token = await user.getIdTokenResult();
+    return token.signInProvider === 'password';
+  } catch {
+    return false;
+  }
+}
+
+/** Ingreso con las cuentas email + contraseña creadas por el dueño en Firebase Auth. */
+export async function ingresarConEmail(email: string, contrasena: string): Promise<void> {
+  await signInWithEmailAndPassword(auth, email.trim(), contrasena);
+}
+
+/** Manda el mail de Firebase para elegir una contraseña nueva. */
+export async function recuperarContrasena(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email.trim());
 }
 
 const CODIGOS_POPUP_FALLIDO = new Set([
@@ -94,9 +118,23 @@ export function mensajeErrorAuth(err: unknown): string | null {
       return null; // el usuario cerró la ventana: no es un error
     case 'auth/unauthorized-domain':
       return 'Este dominio todavía no está autorizado para ingresar con Google. Hay que agregarlo en Firebase Authentication > Configuración > Dominios autorizados.';
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
+    case 'auth/wrong-password':
+      return 'Email o contraseña incorrectos.';
+    case 'auth/user-not-found':
+      return 'No hay ninguna cuenta con ese email.';
+    case 'auth/invalid-email':
+      return 'El email no tiene un formato válido.';
+    case 'auth/missing-password':
+      return 'Escribí tu contraseña.';
+    case 'auth/user-disabled':
+      return 'Esta cuenta está deshabilitada.';
+    case 'auth/too-many-requests':
+      return 'Demasiados intentos fallidos. Esperá unos minutos o restablecé la contraseña.';
     case 'auth/network-request-failed':
       return 'No hay conexión. Revisá internet y probá de nuevo.';
     default:
-      return 'No se pudo ingresar con Google. Probá de nuevo.';
+      return 'No se pudo ingresar. Probá de nuevo.';
   }
 }

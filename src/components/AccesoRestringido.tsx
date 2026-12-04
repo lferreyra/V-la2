@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Lock, Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
-import { BotonIngresarGoogle } from './AdminLoginModal';
+import { FormularioIngreso } from './AdminLoginModal';
 import type { EstadoSesion } from '../services/storageRepository';
 
 interface AccesoRestringidoProps {
@@ -39,11 +39,11 @@ export const AccesoRestringido: React.FC<AccesoRestringidoProps> = ({
           <h1 className="text-xl font-black text-[#F4F7F8] tracking-tight">Sistema interno del taller</h1>
           <p className="text-sm text-[#9AA8B6] leading-relaxed">
             Recepción, órdenes, historial y panel de administración son solo para el personal autorizado. Ingresá con la
-            cuenta de Google del taller.
+            cuenta del taller.
           </p>
         </div>
 
-        <BotonIngresarGoogle id="btn-gate-login-google" onError={setErrorMsg} />
+        <FormularioIngreso idPrefijo="gate-login" />
 
         {ultimoRechazo && (
           <div className="p-3 rounded-xl bg-[#F21616]/15 border border-[#F21616]/40 text-[#F21616] text-xs flex items-start gap-2">

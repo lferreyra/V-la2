@@ -17,8 +17,10 @@ import {
   completarIngresoPorRedireccion,
   db,
   esUsuarioAdmin,
+  ingresarConEmail,
   ingresarConGoogle,
   mensajeErrorAuth,
+  recuperarContrasena,
   TALLER_ID,
 } from './firebase';
 import {
@@ -516,7 +518,7 @@ class StorageRepository {
   // ---------------- Sesión (Google) ----------------
 
   private async alCambiarUsuario(user: User | null) {
-    if (user && !esUsuarioAdmin(user)) {
+    if (user && !(await esUsuarioAdmin(user))) {
       // Cuenta de Google válida pero fuera de la lista: se la saca enseguida.
       this.ultimoRechazo = user.email || 'esa cuenta';
       this.avisar(`La cuenta ${this.ultimoRechazo} no tiene acceso de administrador.`);
@@ -567,6 +569,15 @@ class StorageRepository {
   public async ingresarConGoogle(): Promise<void> {
     this.ultimoRechazo = null;
     await ingresarConGoogle();
+  }
+
+  public async ingresarConEmail(email: string, contrasena: string): Promise<void> {
+    this.ultimoRechazo = null;
+    await ingresarConEmail(email, contrasena);
+  }
+
+  public recuperarContrasena(email: string): Promise<void> {
+    return recuperarContrasena(email);
   }
 
   public async cerrarSesion(): Promise<void> {

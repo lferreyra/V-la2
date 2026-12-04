@@ -271,11 +271,11 @@ export default function App() {
           rel="noopener"
           id="credito-diop"
           className="mt-4 inline-flex items-center gap-2 text-[11px] text-[#9AA8B6] hover:text-[#F4F7F8] transition-colors"
-          aria-label="Desarrollado por diop"
+          aria-label="Desarrollado por diop studio"
         >
           <span>Desarrollado por</span>
           <svg viewBox="53 58 383 123" width="40" height="13" aria-hidden="true"><path fill="currentColor" fillRule="evenodd" d="M109,58 H265 A56,56 0 0 1 321,114 V124 A56,56 0 0 1 265,180 H109 A56,56 0 0 1 53,124 V114 A56,56 0 0 1 109,58 Z M111,86 H263 A31,31 0 0 1 294,117 V120 A31,31 0 0 1 263,151 H111 A31,31 0 0 1 80,120 V117 A31,31 0 0 1 111,86 Z M315,59 H328 A60.5,60.5 0 0 1 328,180 H315 Z M315,86.5 H328 A33,33 0 0 1 328,152.5 H315 Z M389,60.5 A62,62 0 0 1 389,178.5 V150 A35,35 0 0 0 389,89 Z" /></svg>
-          <svg viewBox="17 20 201 81" width="34" height="14" aria-hidden="true" style={{marginTop: 2}}><g fill="currentColor"><path fillRule="evenodd" d="M43,33.5 a26.5,26.5 0 1 0 0.01,0 Z M43,48.5 a11.5,11.5 0 1 1 -0.01,0 Z" /><rect x="55" y="20" width="14.5" height="66" /><rect x="78" y="38" width="14.5" height="48" /><circle cx="85" cy="26" r="7" /><path fillRule="evenodd" d="M128.5,32 a28,28 0 1 0 0.01,0 Z M128.5,46.5 a13.5,13.5 0 1 1 -0.01,0 Z" /><path fillRule="evenodd" d="M191,33.5 a26.5,26.5 0 1 0 0.01,0 Z M191,48.5 a11.5,11.5 0 1 1 -0.01,0 Z" /><rect x="165" y="38" width="14.5" height="62.5" /></g></svg>
+          <b style={{ fontFamily: "Montserrat, system-ui, sans-serif", fontWeight: 900, fontSize: 15, letterSpacing: "-.03em", lineHeight: 1 }}>diop studio</b>
         </a>
       </footer>
     </div>
